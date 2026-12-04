@@ -164,7 +164,7 @@ const pReading={
  twoAnova:'p < {alpha}：該主效果或交互作用達顯著。',
  correlation:'p < {alpha}：母體相關係數不為0的證據。'
 };
-function appendReading(text,context){return text&&pReading[context]?text+'\n判讀：'+pReading[context]+(context==='levene'?'':'；未達門檻不代表證明無差異。'):text;}
+function appendReading(text,context){return text&&pReading[context]?text+'\n判讀：'+pReading[context]+(context==='levene'?'':'未達門檻僅表示證據不足。'):text;}
 function crossTip(mode){return mode==='row'?'此類別組合占該列總人數的比例；比較各列的比例差異。':mode==='col'?'此類別組合占該欄總人數的比例；比較各欄的比例差異。':mode==='pearson'?'實際與期望次數的標準化差距；正值比預期多，負值比預期少，絕對值越大差距越明顯。':'實際人數與獨立假設下的期望人數；差距越大通常對卡方值的貢獻越大。';}
 const plainHeaders=new Set(['列號','輸入列號','變數','檢定','群組','階層群組','組別','配對','實際Y','列 × 欄','合計','#']);
 function tableHeaderTip(context,h,j,count){
