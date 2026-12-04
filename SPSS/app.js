@@ -56,8 +56,8 @@ function setMethod(kind){if(refKind!==kind)$('#loaded-insight')?.remove();refKin
 $('#nav-ref').onclick=()=>setPage('ref');$('#nav-data').onclick=()=>setPage('data');$$('[data-method]').forEach(b=>b.onclick=()=>setMethod(b.dataset.method));$('#ref-search').addEventListener('input',renderReference);
 const reg={names:['Y（應變數）','X1','X2'],rows:Array.from({length:10},()=>Array(3).fill(''))};
 const chi={colnames:['類別A','類別B','類別C'],rownames:['類別1','類別2','類別3'],cells:Array.from({length:3},()=>Array(3).fill(''))};
-function renderRegGrid(){let h=`<thead><tr><th scope="col" tabindex="0">#</th>${reg.names.map((name,i)=>`<th scope="col" class="${i===0?'y-head':''}"><input data-type="reg-name" data-col="${i}" aria-label="${i===0?'應變數':'自變數'+i}名稱" value="${escapeHTML(name)}" /></th>`).join('')}</tr></thead><tbody>`;reg.rows.forEach((row,r)=>{h+=`<tr><td>${r+1}</td>${row.map((v,c)=>`<td class="${c===0?'y-cell':''}"><input type="text" inputmode="decimal" autocomplete="off" aria-label="第${r+1}筆${c===0?'應變數':'自變數'+c}" data-type="reg-value" data-r="${r}" data-c="${c}" value="${escapeHTML(v)}" /></td>`).join('')}</tr>`});$('#reg-grid').innerHTML=h+'</tbody>';}
-function renderChiGrid(){let h=`<thead><tr><th scope="col" tabindex="0">列 ╲ 欄</th>${chi.colnames.map((v,c)=>`<th scope="col"><input data-type="chi-cname" data-c="${c}" value="${escapeHTML(v)}" aria-label="第${c+1}欄名稱"></th>`).join('')}</tr></thead><tbody>`;chi.cells.forEach((row,r)=>{h+=`<tr><td><input data-type="chi-rname" data-r="${r}" value="${escapeHTML(chi.rownames[r])}" aria-label="第${r+1}列名稱"></td>${row.map((v,c)=>`<td><input type="text" inputmode="numeric" autocomplete="off" data-type="chi-value" data-r="${r}" data-c="${c}" aria-label="第${r+1}列第${c+1}欄人數" value="${escapeHTML(v)}"></td>`).join('')}</tr>`});$('#chi-grid').innerHTML=h+'</tbody>';}
+function renderRegGrid(){let h=`<thead><tr><th scope="col">#</th>${reg.names.map((name,i)=>`<th scope="col" class="${i===0?'y-head':''}"><input data-type="reg-name" data-col="${i}" aria-label="${i===0?'應變數':'自變數'+i}名稱" value="${escapeHTML(name)}" /></th>`).join('')}</tr></thead><tbody>`;reg.rows.forEach((row,r)=>{h+=`<tr><td>${r+1}</td>${row.map((v,c)=>`<td class="${c===0?'y-cell':''}"><input type="text" inputmode="decimal" autocomplete="off" aria-label="第${r+1}筆${c===0?'應變數':'自變數'+c}" data-type="reg-value" data-r="${r}" data-c="${c}" value="${escapeHTML(v)}" /></td>`).join('')}</tr>`});$('#reg-grid').innerHTML=h+'</tbody>';}
+function renderChiGrid(){let h=`<thead><tr><th scope="col">列 ╲ 欄</th>${chi.colnames.map((v,c)=>`<th scope="col"><input data-type="chi-cname" data-c="${c}" value="${escapeHTML(v)}" aria-label="第${c+1}欄名稱"></th>`).join('')}</tr></thead><tbody>`;chi.cells.forEach((row,r)=>{h+=`<tr><td><input data-type="chi-rname" data-r="${r}" value="${escapeHTML(chi.rownames[r])}" aria-label="第${r+1}列名稱"></td>${row.map((v,c)=>`<td><input type="text" inputmode="numeric" autocomplete="off" data-type="chi-value" data-r="${r}" data-c="${c}" aria-label="第${r+1}列第${c+1}欄人數" value="${escapeHTML(v)}"></td>`).join('')}</tr>`});$('#chi-grid').innerHTML=h+'</tbody>';}
 renderRegGrid();renderChiGrid();
 $('#reg-grid').addEventListener('input',e=>{const x=e.target; if(x.dataset.type==='reg-value')reg.rows[+x.dataset.r][+x.dataset.c]=x.value;else if(x.dataset.type==='reg-name')reg.names[+x.dataset.col]=x.value;});
 $('#chi-grid').addEventListener('input',e=>{const x=e.target;if(x.dataset.type==='chi-value')chi.cells[+x.dataset.r][+x.dataset.c]=x.value;else if(x.dataset.type==='chi-cname')chi.colnames[+x.dataset.c]=x.value;else if(x.dataset.type==='chi-rname')chi.rownames[+x.dataset.r]=x.value;});
@@ -85,151 +85,157 @@ function invertMatrix(a){const n=a.length,m=a.map((row,i)=>[...row,...Array.from
 const alpha=()=>+$('#alpha').value;
 
 /* Table explanations are attached to the generated markup, not user-entered labels. */
+
 const indicatorTips=Object.freeze({
- 'R':'實際結果與模型預測結果的相關程度。',
- 'R²':'模型能解釋多少比例的樣本內結果變異。',
- '調整後R²':'考慮樣本數與自變數數量後的模型解釋力。',
- '估計標準誤':'預測誤差通常有多大，單位與結果變數相同。',
- 'Durbin–Watson':'檢查相鄰殘差是否有關，接近2表示較少一階自相關跡象。',
+ 'R':'實際值與預測值的相關程度；越接近1，樣本內線性配適通常越好。',
+ 'R²':'模型解釋的樣本內變異比例；例如0.70代表70%，不等於預測準確率。',
+ '調整後R²':'考慮樣本數與變數數量的解釋力；同一資料及結果下比較模型，通常越高越好。',
+ '估計標準誤':'預測誤差的典型大小；同一結果尺度下通常越小越好。',
+ 'Durbin–Watson':'檢查相鄰殘差；接近2表示較少一階自相關跡象，須有合理的資料順序。',
  'n':'實際納入分析的有效資料筆數。',
  'N':'實際納入分析的有效觀測筆數。',
- '來源':'說明這一列的變異來自哪個因素或誤差。',
- '平方和SS':'把差距平方後加總，用來衡量變異的大小。',
- 'SS':'把差距平方後加總，用來衡量變異的大小。',
- 'df':'計算這部分變異或檢定時可獨立使用的資訊數量。',
- '均方MS':'平方和除以自由度，表示調整資訊量後的變異大小。',
- 'MS':'平方和除以自由度，表示調整資訊量後的變異大小。',
- 'Sig.':'p值；虛無假設及模型條件成立時，出現目前或更極端結果的機率。',
- 'p值':'虛無假設及模型條件成立時，出現目前或更極端結果的機率。',
- 'B':'其他因素固定時，這個變數每增加1單位，預測結果改變多少。',
- '標準誤':'係數估計的不確定程度，越大通常越不精確。',
- 'Beta':'其他因素固定時，自變數增加1個標準差，預測結果改變幾個標準差。',
- 't':'係數除以標準誤，用來檢查係數是否有不為0的證據。',
- '95%下限':'係數95%信賴區間的下端。',
- '95%上限':'係數95%信賴區間的上端。',
- 'Tolerance':'這個自變數未被其他自變數解釋的變異比例，太低要留意共線性。',
- 'VIF':'其他自變數提供重複資訊時，係數估計的變異被放大多少倍。',
- '列號':'這筆觀測原本在輸入表格的第幾列。',
- '輸入列號':'這筆觀測原本在輸入表格的第幾列。',
- '實際Y':'這筆資料實際觀測到的結果。',
- '預測Ŷ':'模型根據這筆資料的自變數算出的預測結果。',
- '殘差e':'實際結果減去預測結果，表示模型沒有解釋的差距。',
- '標準化殘差*':'把殘差除以估計標準誤，方便比較哪些預測誤差特別大。',
- '檢定':'這一列使用哪種統計檢定方法。',
- '數值':'該檢定算出的統計量，需配合自由度與p值判讀。',
- '群組':'這筆個案被分配到哪一群，群組編號沒有大小順序。',
+ '來源':'這一列的變異來自哪個因子、模型或誤差。',
+ '平方和SS':'差距平方後加總，越大代表該部分變異越大。',
+ 'SS':'差距平方後加總，越大代表該部分變異越大。',
+ 'df':'可獨立使用的資訊數量，用來計算均方及檢定機率。',
+ '均方MS':'平方和除以自由度；用於比較不同來源的變異。',
+ 'MS':'平方和除以自由度；用於比較不同來源的變異。',
+ 'Sig.':'假設虛無假設與模型條件成立，出現目前或更極端結果的機率。',
+ 'p值':'假設虛無假設與模型條件成立，出現目前或更極端結果的機率。',
+ 'B':'其他變數固定時，X每增加1單位，預測Y改變多少；正值增加、負值減少。',
+ '標準誤':'係數估計的不確定程度；相同尺度下越小通常越精確。',
+ 'Beta':'其他變數固定時，X增加1個標準差，預測Y改變幾個標準差；正負看方向。',
+ 't':'係數除以標準誤；絕對值越大通常反對係數為0的證據越強，仍須看p值。',
+ '95%下限':'係數95%信賴區間的下端；上下限都在0同一側時，對應雙尾5%檢定顯著。',
+ '95%上限':'係數95%信賴區間的上端；上下限都在0同一側時，對應雙尾5%檢定顯著。',
+ 'Tolerance':'自變數未被其他自變數解釋的變異比例；低於0.2可留意共線性，非硬性門檻。',
+ 'VIF':'共線性讓係數估計變異放大多少倍；大於5可留意，大於10常視為嚴重警訊，非硬性門檻。',
+ '預測Ŷ':'模型根據自變數算出的預測結果；與實際Y比較可了解預測誤差。',
+ '殘差e':'實際值減預測值；正值表示低估，負值表示高估。',
+ '標準化殘差*':'殘差除以估計標準誤；絕對值大於2可留意，大於3應進一步檢查。',
+ '數值':'該檢定算出的統計量；是否顯著需搭配自由度及p值。',
  '個案數':'這一群包含多少筆有效資料。',
- '距離群中心':'個案與自己群中心的歐氏距離，越大通常越不像典型成員。',
- '階層群組':'在指定群數下，這筆資料被階層分群分到哪一群。',
- '群數K':'把所有資料分成幾個群組。',
- '群內平方和 WCSS':'所有個案到各自群中心的平方距離加總，越小代表群內越集中。',
- '與前一個K相比下降':'比少分一群時減少多少群內平方和，用來觀察改善幅度。',
- '組別':'這一列資料所屬的比較組別。',
- '平均':'這一組所有觀測數值的平均數。',
- 'SD':'標準差，表示這組數值通常有多分散。',
- '配對':'這一列正在比較哪兩組的平均數。',
- '平均差':'前一組平均減後一組平均，正負值表示差異方向。',
+ '距離群中心':'個案與群中心的距離；越大通常越不像該群的典型成員。',
+ '群數K':'分群的數量；應搭配肘部圖與群組的實際意義選擇。',
+ '群內平方和 WCSS':'各個案到自己群中心的平方距離總和；相同資料、尺度及K下越小通常越集中。',
+ '與前一個K相比下降':'多分一群後WCSS減少多少；改善明顯趨緩的位置可當候選群數。',
+ '平均':'這一組數值的平均；用來比較各組的中心位置。',
+ 'SD':'標準差，表示數值分散程度；越大代表組內波動越大。',
+ '平均差':'前一組平均減後一組平均；正負表示方向，絕對值表示差異大小。',
  '調整p':'考慮多次比較後校正的p值，用來降低重複檢定的誤判風險。',
- '偏η²':'這個效果的平方和占該效果與誤差平方和總和的比例。',
+ '偏η²':'該效果平方和占該效果與誤差平方和的比例；越大通常表示效果越大，需搭配研究背景。',
  '因子A平均':'此因子A水準跨所有因子B水準的平均結果。',
  '因子B平均':'此因子B水準跨所有因子A水準的平均結果。'
 });
 const tableTipContexts=Object.freeze({
  regSummary:{},
- regAnova:{'F':'迴歸均方除以殘差均方，檢查整體模型是否比只用平均數更有解釋力。','Sig.':'假設所有斜率都為0，出現目前或更極端F值的機率。'},
- regCoef:{'變數':'這一列是模型中的常數或某個自變數。','Sig.':'假設此係數為0，出現目前或更極端t值的雙尾機率。'},
+ regAnova:{'F':'迴歸均方除以殘差均方；越大通常表示模型解釋力相對誤差越強，仍須看p值。','Sig.':'假設所有斜率都為0，出現目前或更極端F值的機率。'},
+ regCoef:{'Sig.':'假設此係數為0，出現目前或更極端t值的雙尾機率。'},
  regResidual:{},
  chiTest:{'p值':'假設兩個類別變數獨立，出現目前或更極端檢定結果的機率。'},
  desc:{'N':'這一組有效觀測的筆數。'},
- levene:{'F':'比較各組到自身平均數的絕對偏差，檢查波動程度是否不同。','df1':'Levene檢定分子自由度，等於比較組數減1。','df2':'Levene檢定分母自由度，等於總觀測數減組數。','Sig.':'假設各組母體變異數相等，出現目前或更極端F值的機率。'},
- oneAnova:{'F':'組間均方除以組內均方，檢查各組平均數是否有差異。','Sig.':'假設各組母體平均相等，出現目前或更極端F值的機率。'},
- welch:{'F':'依各組樣本數與變異數調整後的平均數差異統計量。','df1':'Welch檢定分子自由度，等於組數減1。','df2':'Welch依各組變異數及樣本數調整的分母自由度，可以是小數。','Sig.':'假設各組平均數相同，出現目前或更極端Welch統計量的機率。'},
+ levene:{'F':'比較各組到自身平均數的絕對偏差；越大通常表示波動差異越明顯，仍須看p值。','df1':'Levene檢定分子自由度，等於比較組數減1。','df2':'Levene檢定分母自由度，等於總觀測數減組數。','Sig.':'假設各組母體變異數相等，出現目前或更極端F值的機率。'},
+ oneAnova:{'F':'組間均方除以組內均方；越大通常表示組間差異相對組內波動越明顯，仍須看p值。','Sig.':'假設各組母體平均相等，出現目前或更極端F值的機率。'},
+ welch:{'F':'依各組樣本數與變異數調整的平均數差異統計量；需搭配p值判讀。','df1':'Welch檢定分子自由度，等於組數減1。','df2':'Welch依各組變異數及樣本數調整的分母自由度，可以是小數。','Sig.':'假設各組平均數相同，出現目前或更極端Welch統計量的機率。'},
  pair:{},
- twoDesc:{},
- twoAnova:{'F':'該因子或交互作用的均方除以誤差均方，衡量相對於誤差的差異。','Sig.':'假設該主效果或交互作用為零，出現目前或更極端F值的機率。'},
+ twoDesc:{'N':'這個因子組合的有效觀測筆數。'},
+ twoAnova:{'F':'該因子或交互作用的均方除以誤差均方；越大通常差異越明顯，仍須看p值。','Sig.':'假設該主效果或交互作用為零，出現目前或更極端F值的機率。'},
  marginal:{},
  clusterCenters:{},
  membership:{},
  hierMembership:{},
  elbow:{}
 });
-function crossTip(mode){
- return mode==='row'?'這個類別組合占該列總人數的百分比。':mode==='col'?'這個類別組合占該欄總人數的百分比。':mode==='pearson'?'實際次數與期望次數的標準化差距，正值代表比預期多。':'實際觀察人數，以及假設兩變數獨立時預期的人數。';
-}
-function tableHeaderTip(context,h,j,count){
- if(context.startsWith('cross:'))return j===0?'列與欄分別代表兩個類別變數的分類。':j===count-1?'各列的合計或百分比合計。':crossTip(context.split(':')[1]);
- if(context==='correlation')return j===0?'這一列是拿來與各欄變數比較的變數。':'此欄與各列變數的相關係數；正負看方向，絕對值看關聯強弱。';
- if(context==='clusterCenters'&&j>0&&j<count-1)return '這個特徵在各群中的平均值；有標準化時顯示Z分數平均。';
- if(context==='twoDesc'&&j<2)return '此欄是因子'+(j===0?'A':'B')+'的水準，也就是觀測所屬的類別。';
- if(context==='marginal')return j===0?'因子A的各個水準。':j===count-1?'此因子A水準跨因子B各水準的平均結果。':'此因子B水準與各因子A水準組合的平均結果。';
- if(context==='pair'&&String(h).startsWith('同時信賴區間'))return '考慮所有配對後的平均差信賴區間，反映差異估計的不確定性。';
- return tableTipContexts[context]?.[h]||indicatorTips[h]||'此欄是這張結果表中的'+String(h)+'。';
-}
 const sourceRowTips={
  regAnova:{'迴歸':'模型能解釋的結果變異。','殘差':'實際結果與模型預測之間剩下的變異。','總計':'結果相對於整體平均的全部變異。'},
  oneAnova:{'組間':'各組平均與總平均之間的變異。','組內':'各組個別觀測與自己組平均之間的變異。','總計':'所有觀測值相對於總平均的變異。'},
- chiTest:{'Pearson χ²':'比較實際與期望次數，檢查兩類別變數是否獨立。','Fisher精確檢定（雙尾）':'直接根據可能交叉表的機率檢查2×2表的關聯，適合小樣本。'},
- regCoef:{'（常數）':'當所有自變數為0時，模型預測的結果。'}
+ chiTest:{'Pearson χ²':'比較實際與期望次數；卡方越大通常差距越大，但是否顯著須看p值。','Fisher精確檢定（雙尾）':'直接計算可能交叉表的機率；2×2表期望次數偏低時可優先參考。'},
+ regCoef:{'（常數）':'所有自變數為0時，模型預測的結果。','常數':'所有自變數為0時，模型預測的結果。'}
 };
-function tableCellTip(context,headers,row,i,j){
- const h=headers[j],base=tableHeaderTip(context,h,j,headers.length);
- if(context==='twoAnova'&&j===0)return i===0?'因子A的主效果：跨因子B水準平均後，A各水準是否有差異。':i===1?'因子B的主效果：跨因子A水準平均後，B各水準是否有差異。':i===2?'交互作用：因子A的差異是否會隨因子B的水準改變。':i===3?'各因子組合內個別觀測與其組平均的剩餘變異。':'所有觀測相對於總平均的全部變異。';
- if(j===0&&sourceRowTips[context]&&Object.hasOwn(sourceRowTips[context],row[0]))return sourceRowTips[context][row[0]];
- if(context==='correlation'&&j>0){if(row[j]==='—')return '這一對變數沒有可估計的相關係數，或包含偏相關的控制變數。';if(i===j-1)return '變數與自身的相關係數為1，不進行顯著性檢定。';return '兩變數的相關係數；正負表示方向，絕對值表示強弱，星號代表達目前顯著水準。';}
- if(context.startsWith('cross:')){
-  const mode=context.split(':')[1],last=j===headers.length-1,total=row[0]==='合計';
-  if(j===0)return total?'各欄合計，用來看整體分布。':'這一列所代表的類別。';
-  if(row[j]==='—')return '這個位置不適用於目前的顯示方式。';
-  if(total)return mode==='expected'?(last?'整張交叉表的觀察總人數。':'此欄所有類別組合的觀察人數加總。'):mode==='row'?(last?'所有類別的百分比合計為100%。':'此欄觀察人數占全部觀察人數的百分比。'):'該欄各類別的百分比合計為100%。';
-  if(last)return mode==='expected'?'該列所有類別組合的實際觀察人數加總。':'此列各類別百分比加總為100%。';
-  return base;
- }
- 
- if(context==='marginal'&&row[0]==='因子B平均')return j===0?'跨所有因子A水準後，各因子B水準的平均結果。':j===headers.length-1?'全部觀測值的總平均。':'該因子B水準跨因子A各水準的平均結果。';
- if(row[j]==='—'&&j>0)return '這個位置不適用，或目前資料無法估計此指標。';
- return base;
+const ownTip=(obj,key)=>obj&&Object.hasOwn(obj,key)?obj[key]:'';
+const pReading={
+ regAnova:'p < {alpha}：整體模型有解釋力的證據。',
+ regCoef:'p < {alpha}：此係數有不為0的證據。',
+ chiTest:'p < {alpha}：兩個類別變數有關聯的證據。',
+ levene:'p < {alpha}：等變異假設有警訊；p ≥ {alpha}：未發現變異數不同的充分證據。',
+ oneAnova:'p < {alpha}：至少一組母體平均不同；仍需事後比較定位差異。',
+ welch:'p < {alpha}：至少一組母體平均不同。',
+ pair:'調整p < {alpha}：這兩組平均數有差異的證據。',
+ twoAnova:'p < {alpha}：該主效果或交互作用達顯著。',
+ correlation:'p < {alpha}：母體相關係數不為0的證據。'
+};
+function appendReading(text,context){return text&&pReading[context]?text+'\n判讀：'+pReading[context]+(context==='levene'?'':'；未達門檻不代表證明無差異。'):text;}
+function crossTip(mode){return mode==='row'?'此類別組合占該列總人數的比例；比較各列的比例差異。':mode==='col'?'此類別組合占該欄總人數的比例；比較各欄的比例差異。':mode==='pearson'?'實際與期望次數的標準化差距；正值比預期多，負值比預期少，絕對值越大差距越明顯。':'實際人數與獨立假設下的期望人數；差距越大通常對卡方值的貢獻越大。';}
+const plainHeaders=new Set(['列號','輸入列號','變數','檢定','群組','階層群組','組別','配對','實際Y','列 × 欄','合計','#']);
+function tableHeaderTip(context,h,j,count){
+ if(context.startsWith('cross:'))return j===0||j===count-1?'':crossTip(context.split(':')[1]);
+ if(context==='correlation')return j===0?'':'此欄與各列變數的相關係數；正負看方向，絕對值越接近1通常關聯越強。';
+ if(context==='clusterCenters'&&j>0&&j<count-1)return '這個特徵在各群中的平均值；標準化後正值高於整體平均，負值低於整體平均。';
+ if(context==='twoDesc'&&j<2)return '';
+ if(context==='marginal')return j===0?'':j===count-1?indicatorTips['因子A平均']:'此因子B水準與各因子A水準組合的平均結果。';
+ if(context==='pair'&&String(h).startsWith('同時信賴區間'))return '考慮所有配對後的平均差信賴區間；不含0時，對應的雙尾校正檢定達顯著。';
+ if(plainHeaders.has(h))return '';
+ const text=ownTip(tableTipContexts[context],h)||ownTip(indicatorTips,h);
+ return ['Sig.','p值','調整p'].includes(h)?appendReading(text,context):text;
 }
-function tipAttrs(text,focus=false){
- return ' data-indicator-tip="'+escapeHTML(text)+'"'+(focus?' tabindex="0"':'');
+function tableCellTip(context,headers,row,i,j){
+ const h=headers[j],v=row[j];
+ if(v==null||v==='—'||v===''||v==='計算範圍太大')return '';
+ if(context==='twoAnova'&&j===0)return i===0?'因子A的主效果：跨因子B水準平均後，A各水準是否有差異。':i===1?'因子B的主效果：跨因子A水準平均後，B各水準是否有差異。':i===2?'交互作用：因子A的差異是否隨因子B水準改變；若顯著應優先解讀。':i===3?'各因子組合內個別觀測與組平均的剩餘變異。':'所有觀測相對於總平均的全部變異。';
+ if(j===0&&ownTip(sourceRowTips[context],row[0]))return sourceRowTips[context][row[0]];
+ if(context==='correlation')return j===0||i===j-1?'':'相關係數正負看方向，絕對值越接近1通常關聯越強；星號表示p < {alpha}。';
+ if(context.startsWith('cross:'))return j===0||j===headers.length-1||row[0]==='合計'?'':crossTip(context.split(':')[1]);
+ if(context==='marginal'&&row[0]==='因子B平均')return j===0?indicatorTips['因子B平均']:j===headers.length-1?'全部觀測值的總平均。':indicatorTips['因子B平均'];
+ if(context==='marginal'&&j===0)return '';
+ if(context==='twoDesc'&&j<2)return '';
+ if(context==='elbow'&&j===0)return '';
+ if(j===0&&['regCoef','regResidual','desc','pair','clusterCenters','membership','hierMembership'].includes(context))return '';
+ if(context==='chiTest'&&h==='p值'&&row[0]==='Fisher精確檢定（雙尾）')return appendReading('以固定列欄合計下各種可能表的機率，直接算出的雙尾p值。','chiTest');
+ return tableHeaderTip(context,h,j,headers.length);
+}
+function tipAttrs(text,focus=false){return ' data-indicator-tip="'+escapeHTML(text)+'"'+(focus?' tabindex="0"':'');}
+function tipText(markup,tip,focus=false){return tip?'<span class="indicator-text"'+tipAttrs(tip,focus)+'>'+markup+'</span>':markup;}
+function tableCellMarkup(context,headers,row,i,j){
+ const value=row[j]??'—',tip=tableCellTip(context,headers,row,i,j);
+ if(context==='cross:expected'&&tip&&String(value).includes('class="chi-cell"')){
+  return String(value).replace(/<strong>(.*?)<\/strong>/,(_,v)=>'<strong>'+tipText(v,'實際觀察到的次數；與期望次數比較可找出差異。')+'</strong>').replace(/<small>(.*?)<\/small>/,(_,v)=>'<small>'+tipText(v,'假設兩個變數獨立時預期的次數；低於5須留意，低於1或超過20%格低於5時近似可能不可靠。')+'</small>');
+ }
+ return tipText(value,tip,j===0);
 }
 function htmlTable(context,headers,rows){
- return '<div class="output-table-wrap"><table class="output-table"><thead><tr>'+headers.map((h,j)=>'<th scope="col"'+tipAttrs(tableHeaderTip(context,h,j,headers.length),true)+'>'+escapeHTML(h)+'</th>').join('')+'</tr></thead><tbody>'+rows.map((row,i)=>'<tr>'+row.map((v,j)=>'<td'+tipAttrs(tableCellTip(context,headers,row,i,j),j===0&&context!=='regResidual'&&context!=='membership'&&context!=='hierMembership')+'>'+(v??'—')+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+ return '<div class="output-table-wrap"><table class="output-table"><thead><tr>'+headers.map((h,j)=>'<th scope="col">'+tipText(escapeHTML(h),tableHeaderTip(context,h,j,headers.length),true)+'</th>').join('')+'</tr></thead><tbody>'+rows.map((row,i)=>'<tr>'+row.map((v,j)=>'<td>'+tableCellMarkup(context,headers,row,i,j)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+}
+const metricTips=Object.freeze({
+ '整體F':'迴歸模型解釋的變異相對於誤差的大小；是否顯著仍須看整體p。',
+ '整體p':appendReading('假設所有迴歸斜率都是0，出現目前或更極端F值的機率。','regAnova'),
+ '殘差平均數':'所有預測誤差的平均；含截距模型通常接近0。',
+ '殘差樣本SD':'預測誤差的分散程度；相同結果尺度下越小通常越好。',
+ '最大 |標準化殘差|':'最大標準化誤差的絕對值；大於2可留意，大於3應進一步檢查。',
+ 'Pearson χ²':'實際與期望次數差異的標準化平方加總；越大通常差距越明顯，仍須看p值。',
+ '自由度 df':'交叉表固定列欄合計時可自由變動的格數，用來計算p值。',
+ '漸近p':appendReading('假設兩類別變數獨立，以卡方分配近似求得的p值。','chiTest'),
+ 'Cramér’s V':'兩個類別變數的關聯程度；越接近1通常越強，沒有通用的強弱門檻。',
+ '最小期望次數':'獨立假設下最小的預期人數；低於1時卡方近似可能不可靠。',
+ 'E<5的格數':'期望次數小於5的格數；超過全部格數20%時卡方近似可能不可靠。',
+ 'E<1的格數':'期望次數小於1的格數；只要有一格就要留意近似條件。',
+ '第一組係數':'第一對分析變數的相關程度；正負看方向，絕對值越接近1通常越強。',
+ '雙尾p':appendReading('假設母體相關係數為0，出現目前或更極端正負相關的機率。','correlation'),
+ '有效N':'分析時實際使用的完整資料筆數。',
+ '群數 K':'指定要分成幾群；可搭配肘部圖與群組的實際意義選擇。',
+ '群內平方和':'各個案到群中心的平方距離總和；相同資料、尺度及K下越小通常越集中。',
+ '完整個案':'所有分析欄位皆有有效數值的個案數。',
+ '切成K群':'依指定群數切割階層樹後得到的群組數。',
+ '連結法':'階層式分群的合併規則；Ward看群內平方和增加量，完全連結看最遠個案距離。',
+ '此K的WCSS':'目前群數下的群內平方和；比較肘部圖的改善幅度以選擇K。',
+ 'F':tableTipContexts.oneAnova.F,
+ 'p值':appendReading(tableTipContexts.oneAnova['Sig.'],'oneAnova'),
+ 'η²':'組間平方和占總平方和的比例；例如0.30代表30%的樣本變異由分組解釋。'
+});
+function metric(label,value,help,key=false){
+ const tip=ownTip(metricTips,label)||ownTip(indicatorTips,label)||(label.endsWith(' p')?appendReading('假設此因子或交互作用沒有母體效果，出現目前或更極端F值的機率。','twoAnova'):'');
+ return '<div class="metric'+(key?' key':'')+'"><label>'+tipText(escapeHTML(label),tip,true)+'</label><strong>'+tipText(escapeHTML(value),value==='—'?'':tip)+'</strong>'+(help?'<small>'+escapeHTML(help)+'</small>':'')+'</div>';
 }
 
-
-const metricTips=Object.freeze({
- '整體F':'比較模型解釋的變異與剩餘誤差，檢查整體迴歸模型。',
- '整體p':'假設所有迴歸斜率都是0，出現目前或更極端F值的機率。',
- '殘差平均數':'所有預測誤差的平均，含截距模型通常接近0。',
- '殘差樣本SD':'所有殘差的樣本標準差，表示預測誤差有多分散。',
- '最大 |標準化殘差|':'全部觀測中最大標準化誤差的絕對值，用來找可能的異常點。',
- 'Pearson χ²':'實際與期望次數差異的標準化平方加總。',
- '自由度 df':'交叉表固定列欄合計時可自由變動的格數。',
- '漸近p':'假設兩類別變數獨立，使用卡方分配近似求得的p值。',
- 'Cramér’s V':'衡量兩個類別變數的關聯程度，越接近1通常越強。',
- '最小期望次數':'獨立假設下各格最小的預期人數，用來檢查卡方近似條件。',
- 'E<5的格數':'期望次數小於5的格數，比例太高時卡方近似可能不可靠。',
- 'E<1的格數':'期望次數小於1的格數，出現時需留意近似條件。',
- '總次數':'所有交叉表格子的觀察次數加總。',
- '第一組係數':'所選第一對變數的相關程度，正負表示方向，絕對值表示強弱。',
- '雙尾p':'假設母體相關係數為0，出現目前或更極端正負相關的機率。',
- '有效N':'兩變數分析時實際使用的完整資料筆數。',
- '分析方法':'目前用來衡量相關的統計方法。',
- '群數 K':'事先指定要分成幾個群組。',
- '群內平方和':'個案到自己群中心的平方距離總和，越小表示群內越集中。',
- '完整個案':'所有分析欄位皆有有效數值的個案數。',
- '各群人數':'每個分群中包含的個案數，依群組編號排列。',
- '切成K群':'依指定群數切割階層樹後得到的群組數。',
- '合併步數':'階層式分群從每人一群開始，到全部合成一群所需的合併次數。',
- '連結法':'階層式分群用來判斷哪兩群最適合先合併的規則。',
- '目前選K':'肘部圖目前選取的群數。',
- '此K的WCSS':'目前群數下的群內平方和，越小表示群內越集中。',
- '最大比較K':'本次肘部圖計算的最大群數。',
- '總樣本N':'此次分群使用的完整觀測筆數。',
- 'F':'組間均方除以組內均方，檢查平均數差異相對於組內波動有多大。',
- 'η²':'組間平方和占總平方和的比例，表示分組能解釋多少樣本變異。'
-});
-function metric(label,value,help,key=false){const tip=metricTips[label]||indicatorTips[label]||(label.endsWith(' p')?'假設此因子或交互作用沒有母體效果，出現目前或更極端F值的機率。':'這是'+label+'的計算結果。');return `<div class="metric${key?' key':''}"${tipAttrs(tip,true)}><label>${escapeHTML(label)}</label><strong>${escapeHTML(value)}</strong>${help?`<small>${escapeHTML(help)}</small>`:''}</div>`;}
 function sub(title){return `<div class="subhead">${escapeHTML(title)}</div>`;}
 function note(text){return `<div class="alert">${text}</div>`;}
 function failResult(id,message){$(id).innerHTML=`<div class="panel-header"><h2>分析結果</h2></div><div class="result-wrap"><div class="alert error">${escapeHTML(message)}</div></div>`;}
@@ -267,7 +273,7 @@ let h=`<div class="panel-header"><h2>分析結果</h2><span class="micro">${r}�
 h+=sub('交叉表｜Crosstabulation')+`<div class="chi-output-toolbar"><label class="micro" for="chi-mode">各格顯示</label><select id="chi-mode" class="small-select"><option value="expected">觀察次數＋期望次數</option><option value="row">列百分比</option><option value="col">欄百分比</option><option value="pearson">Pearson殘差</option></select></div><div id="chi-output-table">${htmlTable('cross:expected',tableHeaders,tableRows)}</div><div class="result-formula"><code>期望E＝列合計×欄合計/N</code>；<code>列%＝O/列合計×100%</code>；<code>欄%＝O/欄合計×100%</code>。</div>`;
 h+=sub('檢定統計量｜Chi-Square Tests')+htmlTable('chiTest',['檢定','數值','df','p值'],[['Pearson χ²',fmt(chi2),df,pfmt(p)],...(is2?[['Fisher精確檢定（雙尾）','—','—',fish===null?'計算範圍太大':pfmt(fish)]]:[])])+`<div class="result-formula"><code>χ²＝Σ(O−E)²/E</code>；<code>df＝(r−1)(c−1)</code>。Fisher只計算2×2、固定邊際的雙尾精確p值。</div>`;
 h+=sub('關聯強度與期望次數')+`<div class="metrics">${metric('Cramér’s V',fmt(V),'√[χ²/(N·min(r−1,c−1))]')}${metric('E<5的格數',`${small}/${r*c}`,nfmt(percentSmall,1)+'%')}${metric('E<1的格數',String(belowOne),'需留意')}${metric('總次數',String(N),'所有格相加')}</div>`;
-if(is2)h+=`<div class="inline-notes"><div class="mini-note">勝算比 OR＝${fmt(OR)}（列／欄順序影響方向；若分母為0則不適用）</div>${fish!==null?`<div class="mini-note">Fisher雙尾p＝${pfmt(fish)}</div>`:''}</div>`;
+if(is2)h+=`<div class="inline-notes"><div class="mini-note">${tipText('勝算比 OR＝'+escapeHTML(fmt(OR)),'兩組事件勝算的比值；1表示勝算相同，大於1表示前組勝算較高，小於1表示較低（方向取決於列欄順序）。',true)}（列／欄順序影響方向；若分母為0則不適用）</div>${fish!==null?`<div class="mini-note">${tipText('Fisher雙尾p＝'+escapeHTML(pfmt(fish)),appendReading('不依賴卡方大樣本近似的雙尾精確p值。','chiTest'),true)}</div>`:''}</div>`;
 h+=`<div class="result-formula">每格Pearson殘差<code>(O−E)/√E</code>。若資料具有配對關係，應考慮其他檢定（例如McNemar），而不是把這裡的獨立性卡方直接套用。</div></div>`;
 $('#chi-result').innerHTML=h;
 $('#chi-mode').onchange=ev=>{const mode=ev.target.value,rows=obs.map((row,i)=>[escapeHTML(rownames[i]),...row.map((o,j)=>{const v=mode==='row'?o/R[i]*100:mode==='col'?o/C[j]*100:mode==='pearson'?pearson[i][j]:((o-expected[i][j])**2/expected[i][j]);return mode==='row'||mode==='col'?fmt(v)+'%':fmt(v)}),mode==='row'?'100.000%':mode==='col'?'—':'—']);if(mode==='row')rows.push(['合計',...C.map(v=>fmt(v/N*100)+'%'),'100.000%']);else if(mode==='col')rows.push(['合計',...C.map(()=>'100.000%'),'—']);$('#chi-output-table').innerHTML=htmlTable('cross:'+mode,tableHeaders,mode==='expected'?tableRows:rows);};
@@ -282,7 +288,7 @@ const corrData={names:['X1','X2','X3'],rows:Array.from({length:14},()=>Array(3).
 const clusterData={names:['特徵1','特徵2'],rows:Array.from({length:18},()=>Array(2).fill(''))};
 function setupNumericEditor(prefix,data,limitCols=8,limitRows=160){
  const table=$('#'+prefix+'-grid');
- function render(){let h=`<thead><tr><th scope="col" tabindex="0">#</th>${data.names.map((name,j)=>`<th><input data-name="${j}" value="${escapeHTML(name)}" aria-label="第${j+1}個變數名稱"></th>`).join('')}</tr></thead><tbody>`; data.rows.forEach((row,i)=>h+=`<tr><td>${i+1}</td>${row.map((v,j)=>`<td><input inputmode="decimal" autocomplete="off" data-r="${i}" data-c="${j}" value="${escapeHTML(v)}" aria-label="第${i+1}列第${j+1}欄"></td>`).join('')}</tr>`);table.innerHTML=h+'</tbody>';}
+ function render(){let h=`<thead><tr><th scope="col">#</th>${data.names.map((name,j)=>`<th><input data-name="${j}" value="${escapeHTML(name)}" aria-label="第${j+1}個變數名稱"></th>`).join('')}</tr></thead><tbody>`; data.rows.forEach((row,i)=>h+=`<tr><td>${i+1}</td>${row.map((v,j)=>`<td><input inputmode="decimal" autocomplete="off" data-r="${i}" data-c="${j}" value="${escapeHTML(v)}" aria-label="第${i+1}列第${j+1}欄"></td>`).join('')}</tr>`);table.innerHTML=h+'</tbody>';}
  function dirty(){const target=$('#'+prefix+'-result');if(target)target.innerHTML='<div class="panel-header"><h2>分析結果</h2></div><div class="result-empty">資料已修改，請重新執行分析。</div>';}
  table.addEventListener('input',e=>{let x=e.target;if(x.dataset.name!==undefined)data.names[+x.dataset.name]=x.value; else if(x.dataset.r!==undefined)data.rows[+x.dataset.r][+x.dataset.c]=x.value;dirty();});
  table.addEventListener('paste',e=>{let x=e.target;if(x.dataset.r===undefined)return;let txt=e.clipboardData?.getData('text/plain')||'';if(!/[\t\r\n]/.test(txt))return;e.preventDefault();const arr=txt.replace(/\r/g,'').replace(/\n$/,'').split('\n').map(s=>s.split('\t'));const r=+x.dataset.r,c=+x.dataset.c;const nr=Math.min(limitRows,Math.max(data.rows.length,r+arr.length)),nc=Math.min(limitCols,Math.max(data.names.length,c+Math.max(...arr.map(a=>a.length))));while(data.names.length<nc)data.names.push('X'+(data.names.length+1));while(data.rows.length<nr)data.rows.push(Array(nc).fill(''));data.rows.forEach(row=>{while(row.length<nc)row.push('')});arr.forEach((row,i)=>row.forEach((v,j)=>{if(r+i<nr&&c+j<nc)data.rows[r+i][c+j]=v.trim();}));render();dirty();});
@@ -439,7 +445,7 @@ function anovaDirty(message='資料已修改，請重新執行分析。'){
 }
 function renderAnovaGrid(){
  const d=anovaStates[anovaMode];
- anovaTable.innerHTML='<thead><tr><th scope="col" tabindex="0">#</th>'+d.names.map((name,j)=>'<th scope="col" class="'+(j===0?'y-head':'')+'"><input data-name="'+j+'" aria-label="'+(j===0?'數值結果':j===1?'因子A':'因子B')+'欄名" value="'+escapeHTML(name)+'"></th>').join('')+'</tr></thead><tbody>'+d.rows.map((r,i)=>'<tr><td>'+(i+1)+'</td>'+r.map((v,j)=>'<td><input '+(j===0?'inputmode="decimal" ':'')+'autocomplete="off" data-r="'+i+'" data-c="'+j+'" aria-label="第'+(i+1)+'列'+(j===0?'數值結果':j===1?'因子A':'因子B')+'" value="'+escapeHTML(v)+'"></td>').join('')+'</tr>').join('')+'</tbody>';
+ anovaTable.innerHTML='<thead><tr><th scope="col">#</th>'+d.names.map((name,j)=>'<th scope="col" class="'+(j===0?'y-head':'')+'"><input data-name="'+j+'" aria-label="'+(j===0?'數值結果':j===1?'因子A':'因子B')+'欄名" value="'+escapeHTML(name)+'"></th>').join('')+'</tr></thead><tbody>'+d.rows.map((r,i)=>'<tr><td>'+(i+1)+'</td>'+r.map((v,j)=>'<td><input '+(j===0?'inputmode="decimal" ':'')+'autocomplete="off" data-r="'+i+'" data-c="'+j+'" aria-label="第'+(i+1)+'列'+(j===0?'數值結果':j===1?'因子A':'因子B')+'" value="'+escapeHTML(v)+'"></td>').join('')+'</tr>').join('')+'</tbody>';
  $('#anova-remove-row').disabled=d.rows.length<=1;
 }
 function renderAnovaMode(){
@@ -529,28 +535,11 @@ renderAnovaMode();
 
 
 /* One viewport-level tooltip: no clipping by horizontally scrolling tables. */
-function inputGridTip(target){
- const table=target.closest('.data-table');if(!table)return null;
- const cell=target.closest('th,td');if(!cell)return null;
- const col=cell.cellIndex,header=cell.tagName==='TH',id=table.id;
- if(id==='chi-grid'){
-  if(header&&col===0)return '列與欄分別是兩個類別變數。';
-  if(header)return '輸入欄變數的類別名稱。';
-  if(col===0)return '輸入列變數的類別名稱。';
-  return '輸入這個類別組合的實際觀察次數，必須是0或正整數。';
- }
- if(col===0)return '輸入資料的列號，每一列代表一筆觀測。';
- if(id==='reg-grid')return col===1?(header?'設定想解釋或預測的應變數名稱。':'輸入這筆觀測的實際結果Y。'):(header?'設定用來解釋結果的自變數名稱。':'輸入這筆觀測的自變數數值。');
- if(id==='anova-grid')return col===1?(header?'設定想比較平均數的數值結果名稱。':'輸入這筆獨立觀測的數值結果。'):(header?'設定因子'+(col===2?'A':'B')+'的名稱，也就是分組因素。':'輸入這筆觀測所屬的因子'+(col===2?'A':'B')+'類別。');
- if(id==='corr-grid')return header?'設定要檢查相關程度的變數名稱。':'輸入這筆觀測的變數數值。';
- if(id==='cluster-grid')return header?'設定用來衡量個案相似程度的特徵名稱。':'輸入這筆觀測的數值特徵。';
- return null;
-}
 function installIndicatorTips(){
  const root=$('#page-data');if(!root)return;
  const tip=document.createElement('div');tip.id='spss-indicator-tooltip';tip.className='indicator-tooltip';tip.setAttribute('role','tooltip');tip.hidden=true;document.body.appendChild(tip);
- let anchor=null,pinned=false;
- function candidate(target){if(!(target instanceof Element)||!root.contains(target))return null;const explicit=target.closest('[data-indicator-tip]');if(explicit)return {el:explicit,text:explicit.dataset.indicatorTip};const cell=target.closest('.data-table th,.data-table td');if(cell){const text=inputGridTip(target);if(text)return {el:target.closest('input')||cell,text};}return null;}
+ let anchor=null,pinned=false,keyboardMode=true;
+ function candidate(target){if(!(target instanceof Element)||!root.contains(target))return null;const el=target.closest('.indicator-text[data-indicator-tip]');return el?{el,text:el.dataset.indicatorTip}:null;}
  function position(){
   if(!anchor||!anchor.isConnected||!anchor.getClientRects().length){hide();return;}
   const r=anchor.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight,edge=9;
@@ -559,13 +548,13 @@ function installIndicatorTips(){
   tip.style.left=left+'px';tip.style.top=top+'px';
  }
  function hide(){if(anchor){const ids=(anchor.getAttribute('aria-describedby')||'').split(/\s+/).filter(x=>x&&x!==tip.id);if(ids.length)anchor.setAttribute('aria-describedby',ids.join(' '));else anchor.removeAttribute('aria-describedby');}anchor=null;pinned=false;tip.hidden=true;}
- function show(c,pin=false){if(!c||!c.text)return;if(anchor!==c.el)hide();anchor=c.el;pinned=pin;tip.textContent=c.text;tip.hidden=false;const ids=(anchor.getAttribute('aria-describedby')||'').split(/\s+/).filter(Boolean);if(!ids.includes(tip.id))anchor.setAttribute('aria-describedby',[...ids,tip.id].join(' '));position();}
- root.addEventListener('pointerover',e=>{if(e.pointerType==='touch'||pinned)return;const c=candidate(e.target);if(c&&c.el!==anchor)show(c);});
- root.addEventListener('pointerout',e=>{if(pinned||!anchor)return;if(anchor.contains(e.target)&&!anchor.contains(e.relatedTarget)&&!anchor.matches(':focus-within'))hide();});
- root.addEventListener('focusin',e=>{const c=candidate(e.target);if(c)show(c,pinned&&anchor===c.el);else hide();});
+ function show(c,pin=false){if(!c||!c.text)return;if(anchor!==c.el)hide();anchor=c.el;pinned=pin;tip.textContent=c.text.replaceAll('{alpha}',String(alpha()));tip.hidden=false;const ids=(anchor.getAttribute('aria-describedby')||'').split(/\s+/).filter(Boolean);if(!ids.includes(tip.id))anchor.setAttribute('aria-describedby',[...ids,tip.id].join(' '));position();}
+ root.addEventListener('pointerover',e=>{if(e.pointerType==='touch'||pinned)return;keyboardMode=false;const c=candidate(e.target);if(c&&c.el!==anchor)show(c);else if(!c&&anchor)hide();});
+ root.addEventListener('pointerout',e=>{if(pinned||!anchor)return;if(anchor.contains(e.target)&&!anchor.contains(e.relatedTarget)&&!(keyboardMode&&anchor.matches(':focus-within')))hide();});
+ root.addEventListener('focusin',e=>{if(pinned||!keyboardMode)return;const c=candidate(e.target);if(c)show(c);else hide();});
  root.addEventListener('focusout',e=>{if(anchor&&!anchor.contains(e.relatedTarget)&&!pinned)hide();});
- document.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'){if(pinned)hide();return;}const c=candidate(e.target);if(c){if(anchor===c.el&&pinned)hide();else show(c,true);}else hide();});
- document.addEventListener('keydown',e=>{if(e.key==='Escape')hide();});
+ document.addEventListener('pointerdown',e=>{keyboardMode=false;if(e.pointerType==='mouse'){if(pinned)hide();return;}const c=candidate(e.target);if(c){if(anchor===c.el&&pinned)hide();else show(c,true);}else hide();});
+ document.addEventListener('keydown',e=>{keyboardMode=true;if(e.key==='Escape')hide();});
  window.addEventListener('resize',()=>{if(anchor)position();});
  window.addEventListener('scroll',()=>{if(anchor)position();},true);
  new MutationObserver(()=>{if(anchor&&(!anchor.isConnected||!anchor.getClientRects().length))hide();}).observe(root,{subtree:true,childList:true,attributes:true,attributeFilter:['class','hidden']});
