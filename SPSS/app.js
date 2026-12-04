@@ -56,8 +56,8 @@ function setMethod(kind){if(refKind!==kind)$('#loaded-insight')?.remove();refKin
 $('#nav-ref').onclick=()=>setPage('ref');$('#nav-data').onclick=()=>setPage('data');$$('[data-method]').forEach(b=>b.onclick=()=>setMethod(b.dataset.method));$('#ref-search').addEventListener('input',renderReference);
 const reg={names:['Y（應變數）','X1','X2'],rows:Array.from({length:10},()=>Array(3).fill(''))};
 const chi={colnames:['類別A','類別B','類別C'],rownames:['類別1','類別2','類別3'],cells:Array.from({length:3},()=>Array(3).fill(''))};
-function renderRegGrid(){let h=`<thead><tr><th scope="col">#</th>${reg.names.map((name,i)=>`<th scope="col" class="${i===0?'y-head':''}"><input data-type="reg-name" data-col="${i}" aria-label="${i===0?'應變數':'自變數'+i}名稱" value="${escapeHTML(name)}" /></th>`).join('')}</tr></thead><tbody>`;reg.rows.forEach((row,r)=>{h+=`<tr><td>${r+1}</td>${row.map((v,c)=>`<td class="${c===0?'y-cell':''}"><input type="text" inputmode="decimal" autocomplete="off" aria-label="第${r+1}筆${c===0?'應變數':'自變數'+c}" data-type="reg-value" data-r="${r}" data-c="${c}" value="${escapeHTML(v)}" /></td>`).join('')}</tr>`});$('#reg-grid').innerHTML=h+'</tbody>';}
-function renderChiGrid(){let h=`<thead><tr><th scope="col">列 ╲ 欄</th>${chi.colnames.map((v,c)=>`<th scope="col"><input data-type="chi-cname" data-c="${c}" value="${escapeHTML(v)}" aria-label="第${c+1}欄名稱"></th>`).join('')}</tr></thead><tbody>`;chi.cells.forEach((row,r)=>{h+=`<tr><td><input data-type="chi-rname" data-r="${r}" value="${escapeHTML(chi.rownames[r])}" aria-label="第${r+1}列名稱"></td>${row.map((v,c)=>`<td><input type="text" inputmode="numeric" autocomplete="off" data-type="chi-value" data-r="${r}" data-c="${c}" aria-label="第${r+1}列第${c+1}欄人數" value="${escapeHTML(v)}"></td>`).join('')}</tr>`});$('#chi-grid').innerHTML=h+'</tbody>';}
+function renderRegGrid(){let h=`<thead><tr><th scope="col" tabindex="0">#</th>${reg.names.map((name,i)=>`<th scope="col" class="${i===0?'y-head':''}"><input data-type="reg-name" data-col="${i}" aria-label="${i===0?'應變數':'自變數'+i}名稱" value="${escapeHTML(name)}" /></th>`).join('')}</tr></thead><tbody>`;reg.rows.forEach((row,r)=>{h+=`<tr><td>${r+1}</td>${row.map((v,c)=>`<td class="${c===0?'y-cell':''}"><input type="text" inputmode="decimal" autocomplete="off" aria-label="第${r+1}筆${c===0?'應變數':'自變數'+c}" data-type="reg-value" data-r="${r}" data-c="${c}" value="${escapeHTML(v)}" /></td>`).join('')}</tr>`});$('#reg-grid').innerHTML=h+'</tbody>';}
+function renderChiGrid(){let h=`<thead><tr><th scope="col" tabindex="0">列 ╲ 欄</th>${chi.colnames.map((v,c)=>`<th scope="col"><input data-type="chi-cname" data-c="${c}" value="${escapeHTML(v)}" aria-label="第${c+1}欄名稱"></th>`).join('')}</tr></thead><tbody>`;chi.cells.forEach((row,r)=>{h+=`<tr><td><input data-type="chi-rname" data-r="${r}" value="${escapeHTML(chi.rownames[r])}" aria-label="第${r+1}列名稱"></td>${row.map((v,c)=>`<td><input type="text" inputmode="numeric" autocomplete="off" data-type="chi-value" data-r="${r}" data-c="${c}" aria-label="第${r+1}列第${c+1}欄人數" value="${escapeHTML(v)}"></td>`).join('')}</tr>`});$('#chi-grid').innerHTML=h+'</tbody>';}
 renderRegGrid();renderChiGrid();
 $('#reg-grid').addEventListener('input',e=>{const x=e.target; if(x.dataset.type==='reg-value')reg.rows[+x.dataset.r][+x.dataset.c]=x.value;else if(x.dataset.type==='reg-name')reg.names[+x.dataset.col]=x.value;});
 $('#chi-grid').addEventListener('input',e=>{const x=e.target;if(x.dataset.type==='chi-value')chi.cells[+x.dataset.r][+x.dataset.c]=x.value;else if(x.dataset.type==='chi-cname')chi.colnames[+x.dataset.c]=x.value;else if(x.dataset.type==='chi-rname')chi.rownames[+x.dataset.r]=x.value;});
@@ -174,10 +174,17 @@ const sourceRowTips={
 function tableCellTip(context,headers,row,i,j){
  const h=headers[j],base=tableHeaderTip(context,h,j,headers.length);
  if(context==='twoAnova'&&j===0)return i===0?'因子A的主效果：跨因子B水準平均後，A各水準是否有差異。':i===1?'因子B的主效果：跨因子A水準平均後，B各水準是否有差異。':i===2?'交互作用：因子A的差異是否會隨因子B的水準改變。':i===3?'各因子組合內個別觀測與其組平均的剩餘變異。':'所有觀測相對於總平均的全部變異。';
- if(j===0&&sourceRowTips[context]?.[row[0]])return sourceRowTips[context][row[0]];
+ if(j===0&&sourceRowTips[context]&&Object.hasOwn(sourceRowTips[context],row[0]))return sourceRowTips[context][row[0]];
  if(context==='correlation'&&j>0){if(row[j]==='—')return '這一對變數沒有可估計的相關係數，或包含偏相關的控制變數。';if(i===j-1)return '變數與自身的相關係數為1，不進行顯著性檢定。';return '兩變數的相關係數；正負表示方向，絕對值表示強弱，星號代表達目前顯著水準。';}
- if(context.startsWith('cross:')&&j===0)return row[0]==='合計'?'各欄合計，用來看整體分布。':'這一列所代表的類別。';
- if(context==='marginal'&&i===undefined)return base;
+ if(context.startsWith('cross:')){
+  const mode=context.split(':')[1],last=j===headers.length-1,total=row[0]==='合計';
+  if(j===0)return total?'各欄合計，用來看整體分布。':'這一列所代表的類別。';
+  if(row[j]==='—')return '這個位置不適用於目前的顯示方式。';
+  if(total)return mode==='expected'?(last?'整張交叉表的觀察總人數。':'此欄所有類別組合的觀察人數加總。'):mode==='row'?(last?'所有類別的百分比合計為100%。':'此欄觀察人數占全部觀察人數的百分比。'):'該欄各類別的百分比合計為100%。';
+  if(last)return mode==='expected'?'該列所有類別組合的實際觀察人數加總。':'此列各類別百分比加總為100%。';
+  return base;
+ }
+ 
  if(context==='marginal'&&row[0]==='因子B平均')return j===0?'跨所有因子A水準後，各因子B水準的平均結果。':j===headers.length-1?'全部觀測值的總平均。':'該因子B水準跨因子A各水準的平均結果。';
  if(row[j]==='—'&&j>0)return '這個位置不適用，或目前資料無法估計此指標。';
  return base;
@@ -275,7 +282,7 @@ const corrData={names:['X1','X2','X3'],rows:Array.from({length:14},()=>Array(3).
 const clusterData={names:['特徵1','特徵2'],rows:Array.from({length:18},()=>Array(2).fill(''))};
 function setupNumericEditor(prefix,data,limitCols=8,limitRows=160){
  const table=$('#'+prefix+'-grid');
- function render(){let h=`<thead><tr><th>#</th>${data.names.map((name,j)=>`<th><input data-name="${j}" value="${escapeHTML(name)}" aria-label="第${j+1}個變數名稱"></th>`).join('')}</tr></thead><tbody>`; data.rows.forEach((row,i)=>h+=`<tr><td>${i+1}</td>${row.map((v,j)=>`<td><input inputmode="decimal" autocomplete="off" data-r="${i}" data-c="${j}" value="${escapeHTML(v)}" aria-label="第${i+1}列第${j+1}欄"></td>`).join('')}</tr>`);table.innerHTML=h+'</tbody>';}
+ function render(){let h=`<thead><tr><th scope="col" tabindex="0">#</th>${data.names.map((name,j)=>`<th><input data-name="${j}" value="${escapeHTML(name)}" aria-label="第${j+1}個變數名稱"></th>`).join('')}</tr></thead><tbody>`; data.rows.forEach((row,i)=>h+=`<tr><td>${i+1}</td>${row.map((v,j)=>`<td><input inputmode="decimal" autocomplete="off" data-r="${i}" data-c="${j}" value="${escapeHTML(v)}" aria-label="第${i+1}列第${j+1}欄"></td>`).join('')}</tr>`);table.innerHTML=h+'</tbody>';}
  function dirty(){const target=$('#'+prefix+'-result');if(target)target.innerHTML='<div class="panel-header"><h2>分析結果</h2></div><div class="result-empty">資料已修改，請重新執行分析。</div>';}
  table.addEventListener('input',e=>{let x=e.target;if(x.dataset.name!==undefined)data.names[+x.dataset.name]=x.value; else if(x.dataset.r!==undefined)data.rows[+x.dataset.r][+x.dataset.c]=x.value;dirty();});
  table.addEventListener('paste',e=>{let x=e.target;if(x.dataset.r===undefined)return;let txt=e.clipboardData?.getData('text/plain')||'';if(!/[\t\r\n]/.test(txt))return;e.preventDefault();const arr=txt.replace(/\r/g,'').replace(/\n$/,'').split('\n').map(s=>s.split('\t'));const r=+x.dataset.r,c=+x.dataset.c;const nr=Math.min(limitRows,Math.max(data.rows.length,r+arr.length)),nc=Math.min(limitCols,Math.max(data.names.length,c+Math.max(...arr.map(a=>a.length))));while(data.names.length<nc)data.names.push('X'+(data.names.length+1));while(data.rows.length<nr)data.rows.push(Array(nc).fill(''));data.rows.forEach(row=>{while(row.length<nc)row.push('')});arr.forEach((row,i)=>row.forEach((v,j)=>{if(r+i<nr&&c+j<nc)data.rows[r+i][c+j]=v.trim();}));render();dirty();});
@@ -432,7 +439,7 @@ function anovaDirty(message='資料已修改，請重新執行分析。'){
 }
 function renderAnovaGrid(){
  const d=anovaStates[anovaMode];
- anovaTable.innerHTML='<thead><tr><th scope="col">#</th>'+d.names.map((name,j)=>'<th scope="col" class="'+(j===0?'y-head':'')+'"><input data-name="'+j+'" aria-label="'+(j===0?'數值結果':j===1?'因子A':'因子B')+'欄名" value="'+escapeHTML(name)+'"></th>').join('')+'</tr></thead><tbody>'+d.rows.map((r,i)=>'<tr><td>'+(i+1)+'</td>'+r.map((v,j)=>'<td><input '+(j===0?'inputmode="decimal" ':'')+'autocomplete="off" data-r="'+i+'" data-c="'+j+'" aria-label="第'+(i+1)+'列'+(j===0?'數值結果':j===1?'因子A':'因子B')+'" value="'+escapeHTML(v)+'"></td>').join('')+'</tr>').join('')+'</tbody>';
+ anovaTable.innerHTML='<thead><tr><th scope="col" tabindex="0">#</th>'+d.names.map((name,j)=>'<th scope="col" class="'+(j===0?'y-head':'')+'"><input data-name="'+j+'" aria-label="'+(j===0?'數值結果':j===1?'因子A':'因子B')+'欄名" value="'+escapeHTML(name)+'"></th>').join('')+'</tr></thead><tbody>'+d.rows.map((r,i)=>'<tr><td>'+(i+1)+'</td>'+r.map((v,j)=>'<td><input '+(j===0?'inputmode="decimal" ':'')+'autocomplete="off" data-r="'+i+'" data-c="'+j+'" aria-label="第'+(i+1)+'列'+(j===0?'數值結果':j===1?'因子A':'因子B')+'" value="'+escapeHTML(v)+'"></td>').join('')+'</tr>').join('')+'</tbody>';
  $('#anova-remove-row').disabled=d.rows.length<=1;
 }
 function renderAnovaMode(){
@@ -555,7 +562,7 @@ function installIndicatorTips(){
  function show(c,pin=false){if(!c||!c.text)return;if(anchor!==c.el)hide();anchor=c.el;pinned=pin;tip.textContent=c.text;tip.hidden=false;const ids=(anchor.getAttribute('aria-describedby')||'').split(/\s+/).filter(Boolean);if(!ids.includes(tip.id))anchor.setAttribute('aria-describedby',[...ids,tip.id].join(' '));position();}
  root.addEventListener('pointerover',e=>{if(e.pointerType==='touch'||pinned)return;const c=candidate(e.target);if(c&&c.el!==anchor)show(c);});
  root.addEventListener('pointerout',e=>{if(pinned||!anchor)return;if(anchor.contains(e.target)&&!anchor.contains(e.relatedTarget)&&!anchor.matches(':focus-within'))hide();});
- root.addEventListener('focusin',e=>{const c=candidate(e.target);if(c)show(c);else hide();});
+ root.addEventListener('focusin',e=>{const c=candidate(e.target);if(c)show(c,pinned&&anchor===c.el);else hide();});
  root.addEventListener('focusout',e=>{if(anchor&&!anchor.contains(e.relatedTarget)&&!pinned)hide();});
  document.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'){if(pinned)hide();return;}const c=candidate(e.target);if(c){if(anchor===c.el&&pinned)hide();else show(c,true);}else hide();});
  document.addEventListener('keydown',e=>{if(e.key==='Escape')hide();});
