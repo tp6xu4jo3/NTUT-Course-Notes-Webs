@@ -42,3 +42,6 @@
 #anova-input:focus-visible{outline:3px solid #8abeb0;outline-offset:2px}
 @media(max-width:850px){.method-hint{display:none}.method-tabs{flex:1}}
 @media(max-width:680px){.method-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}.method-tabs button{padding:10px 3px}}
+
+/* Stage explanations preserve the existing card layout. */
+.study-principle{margin:0 0 16px;padding:12px 14px;background:#f3f6f2;border-left:3px solid #91b6a8;border-radius:0 8px 8px 0;color:#364d48;font-size:13px;line-height:1.9;overflow-wrap:anywhere}.study-term,.study-definition,.study-rule strong{overflow-wrap:anywhere}.ref-foot p{margin:5px 0 0}.ref-foot a{display:inline-block}.study-definition{line-height:1.9}
