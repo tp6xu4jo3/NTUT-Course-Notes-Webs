@@ -45,3 +45,24 @@
 
 /* Stage explanations preserve the existing card layout. */
 .study-principle{margin:0 0 16px;padding:12px 14px;background:#f3f6f2;border-left:3px solid #91b6a8;border-radius:0 8px 8px 0;color:#364d48;font-size:13px;line-height:1.9;overflow-wrap:anywhere}.study-term,.study-definition,.study-rule strong{overflow-wrap:anywhere}.ref-foot p{margin:5px 0 0}.ref-foot a{display:inline-block}.study-definition{line-height:1.9}
+
+/* Conclusion-first teaching layout. */
+.study-lead{font-size:15px;font-weight:780;line-height:1.7;color:var(--ink);margin:7px 0 10px}
+.study-stage-top .study-table-name{display:inline-block;margin:0;color:#687b72;font-size:11px;font-weight:500}
+.study-stage-top{margin-bottom:14px}
+.study-principle{background:none;border:0;padding:0;margin:0 0 16px;color:#3b4e48;font-size:14px;line-height:1.95}
+.study-rule{margin:0}.study-rule strong{font-size:13px;color:var(--teal);line-height:1.7;font-weight:760}
+.study-definition{font-size:13px;line-height:1.95}
+.study-visual{margin:0 0 20px;padding:15px;border:1px solid #dce6df;background:#f7faf7;border-radius:12px;color:#314e45;min-width:0}
+.study-visual figcaption{font-size:13px;font-weight:750;margin:0 0 12px;color:#204c43}
+.study-visual p{font-size:12px;line-height:1.7;color:#63766d;margin:10px 0 0}
+.study-visual svg{display:block;width:100%;height:auto;max-width:440px;margin:auto}
+.study-visual-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.study-visual-panel{padding:9px;border:1px solid #e4ebe5;border-radius:8px;background:#fff;min-width:0}
+.study-visual-panel strong{display:block;font-size:12px;font-weight:700;margin:0 0 7px}
+.study-visual-panel+.study-visual-panel{margin-top:8px}.study-visual-grid .study-visual-panel{margin-top:0}
+.study-bar-legend{display:flex;flex-wrap:wrap;gap:12px;font-size:11px;margin-bottom:10px}
+.study-bar-legend span{display:flex;align-items:center;gap:5px}.study-bar-legend i{display:inline-block;width:10px;height:10px;border-radius:2px}
+.study-bars{display:grid;grid-template-columns:minmax(66px,100px) minmax(0,1fr);align-items:center;gap:8px;padding:7px 0}
+.study-bars strong{font-size:12px}.study-bar{display:flex;align-items:center;gap:5px;font-size:11px;line-height:1.3;margin:3px 0}.study-bar i{height:11px;border-radius:3px;display:block}.study-bar span{min-width:20px}
+@media(max-width:650px){.study-lead{font-size:14px}.study-principle{font-size:13px}.study-visual{padding:10px}.study-visual-grid{gap:6px}.study-visual-panel{padding:6px}.study-visual-panel strong{font-size:11px}.study-bars{grid-template-columns:70px minmax(0,1fr)}}
