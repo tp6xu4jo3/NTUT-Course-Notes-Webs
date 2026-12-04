@@ -35,3 +35,10 @@
 .study-rule-label{font-size:10px;line-height:1.5;font-weight:800;color:#4d8a7c;background:#eaf4ef;border-radius:5px;padding:2px 6px;white-space:nowrap}
 .study-rule strong{font-size:12px;color:#0e6d62;font-weight:780;line-height:1.6}
 @media(max-width:650px){.study-subtitle{font-size:14px;line-height:1.75}.study-definition{font-size:13px}.study-rule{gap:6px}.study-rule strong{font-size:12px}}
+
+/* Six methods retain the existing segmented navigation and study cards. */
+.method-tabs button{padding-inline:14px;white-space:nowrap}
+#anova-input{display:block;width:100%;resize:vertical;min-height:160px;margin:8px 0 14px;padding:13px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);font:inherit;line-height:1.8}
+#anova-input:focus-visible{outline:3px solid #8abeb0;outline-offset:2px}
+@media(max-width:850px){.method-hint{display:none}.method-tabs{flex:1}}
+@media(max-width:680px){.method-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}.method-tabs button{padding:10px 3px}}
