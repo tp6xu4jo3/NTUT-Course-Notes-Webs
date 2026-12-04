@@ -83,8 +83,146 @@ function chiP(v,df){return gammaQ(df/2,v/2);}
 function normCDF(x){const s=x<0?-1:1,x0=Math.abs(x),t=1/(1+.2316419*x0);const poly=t*(.319381530+t*(-.356563782+t*(1.781477937+t*(-1.821255978+t*1.330274429))));const cdf=1-Math.exp(-x0*x0/2)/Math.sqrt(2*Math.PI)*poly;return s===1?cdf:1-cdf;}
 function invertMatrix(a){const n=a.length,m=a.map((row,i)=>[...row,...Array.from({length:n},(_,j)=>i===j?1:0)]);for(let c=0;c<n;c++){let pivot=c;for(let r=c+1;r<n;r++)if(Math.abs(m[r][c])>Math.abs(m[pivot][c]))pivot=r;if(Math.abs(m[pivot][c])<1e-10)return null;[m[c],m[pivot]]=[m[pivot],m[c]];const div=m[c][c];for(let j=0;j<2*n;j++)m[c][j]/=div;for(let r=0;r<n;r++){if(r===c)continue;const f=m[r][c];for(let j=0;j<2*n;j++)m[r][j]-=f*m[c][j];}}return m.map(row=>row.slice(n));}
 const alpha=()=>+$('#alpha').value;
-function htmlTable(headers,rows){return `<div class="output-table-wrap"><table class="output-table"><thead><tr>${headers.map(x=>`<th>${escapeHTML(x)}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>`<tr>${row.map(v=>`<td>${v??'—'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;}
-function metric(label,value,help,key=false){return `<div class="metric${key?' key':''}"><label>${escapeHTML(label)}</label><strong>${escapeHTML(value)}</strong>${help?`<small>${escapeHTML(help)}</small>`:''}</div>`;}
+
+/* Table explanations are attached to the generated markup, not user-entered labels. */
+const indicatorTips=Object.freeze({
+ 'R':'實際結果與模型預測結果的相關程度。',
+ 'R²':'模型能解釋多少比例的樣本內結果變異。',
+ '調整後R²':'考慮樣本數與自變數數量後的模型解釋力。',
+ '估計標準誤':'預測誤差通常有多大，單位與結果變數相同。',
+ 'Durbin–Watson':'檢查相鄰殘差是否有關，接近2表示較少一階自相關跡象。',
+ 'n':'實際納入分析的有效資料筆數。',
+ 'N':'實際納入分析的有效觀測筆數。',
+ '來源':'說明這一列的變異來自哪個因素或誤差。',
+ '平方和SS':'把差距平方後加總，用來衡量變異的大小。',
+ 'SS':'把差距平方後加總，用來衡量變異的大小。',
+ 'df':'計算這部分變異或檢定時可獨立使用的資訊數量。',
+ '均方MS':'平方和除以自由度，表示調整資訊量後的變異大小。',
+ 'MS':'平方和除以自由度，表示調整資訊量後的變異大小。',
+ 'Sig.':'p值；虛無假設及模型條件成立時，出現目前或更極端結果的機率。',
+ 'p值':'虛無假設及模型條件成立時，出現目前或更極端結果的機率。',
+ 'B':'其他因素固定時，這個變數每增加1單位，預測結果改變多少。',
+ '標準誤':'係數估計的不確定程度，越大通常越不精確。',
+ 'Beta':'其他因素固定時，自變數增加1個標準差，預測結果改變幾個標準差。',
+ 't':'係數除以標準誤，用來檢查係數是否有不為0的證據。',
+ '95%下限':'係數95%信賴區間的下端。',
+ '95%上限':'係數95%信賴區間的上端。',
+ 'Tolerance':'這個自變數未被其他自變數解釋的變異比例，太低要留意共線性。',
+ 'VIF':'其他自變數提供重複資訊時，係數估計的變異被放大多少倍。',
+ '列號':'這筆觀測原本在輸入表格的第幾列。',
+ '輸入列號':'這筆觀測原本在輸入表格的第幾列。',
+ '實際Y':'這筆資料實際觀測到的結果。',
+ '預測Ŷ':'模型根據這筆資料的自變數算出的預測結果。',
+ '殘差e':'實際結果減去預測結果，表示模型沒有解釋的差距。',
+ '標準化殘差*':'把殘差除以估計標準誤，方便比較哪些預測誤差特別大。',
+ '檢定':'這一列使用哪種統計檢定方法。',
+ '數值':'該檢定算出的統計量，需配合自由度與p值判讀。',
+ '群組':'這筆個案被分配到哪一群，群組編號沒有大小順序。',
+ '個案數':'這一群包含多少筆有效資料。',
+ '距離群中心':'個案與自己群中心的歐氏距離，越大通常越不像典型成員。',
+ '階層群組':'在指定群數下，這筆資料被階層分群分到哪一群。',
+ '群數K':'把所有資料分成幾個群組。',
+ '群內平方和 WCSS':'所有個案到各自群中心的平方距離加總，越小代表群內越集中。',
+ '與前一個K相比下降':'比少分一群時減少多少群內平方和，用來觀察改善幅度。',
+ '組別':'這一列資料所屬的比較組別。',
+ '平均':'這一組所有觀測數值的平均數。',
+ 'SD':'標準差，表示這組數值通常有多分散。',
+ '配對':'這一列正在比較哪兩組的平均數。',
+ '平均差':'前一組平均減後一組平均，正負值表示差異方向。',
+ '調整p':'考慮多次比較後校正的p值，用來降低重複檢定的誤判風險。',
+ '偏η²':'這個效果的平方和占該效果與誤差平方和總和的比例。',
+ '因子A平均':'此因子A水準跨所有因子B水準的平均結果。',
+ '因子B平均':'此因子B水準跨所有因子A水準的平均結果。'
+});
+const tableTipContexts=Object.freeze({
+ regSummary:{},
+ regAnova:{'F':'迴歸均方除以殘差均方，檢查整體模型是否比只用平均數更有解釋力。','Sig.':'假設所有斜率都為0，出現目前或更極端F值的機率。'},
+ regCoef:{'變數':'這一列是模型中的常數或某個自變數。','Sig.':'假設此係數為0，出現目前或更極端t值的雙尾機率。'},
+ regResidual:{},
+ chiTest:{'p值':'假設兩個類別變數獨立，出現目前或更極端檢定結果的機率。'},
+ desc:{'N':'這一組有效觀測的筆數。'},
+ levene:{'F':'比較各組到自身平均數的絕對偏差，檢查波動程度是否不同。','df1':'Levene檢定分子自由度，等於比較組數減1。','df2':'Levene檢定分母自由度，等於總觀測數減組數。','Sig.':'假設各組母體變異數相等，出現目前或更極端F值的機率。'},
+ oneAnova:{'F':'組間均方除以組內均方，檢查各組平均數是否有差異。','Sig.':'假設各組母體平均相等，出現目前或更極端F值的機率。'},
+ welch:{'F':'依各組樣本數與變異數調整後的平均數差異統計量。','df1':'Welch檢定分子自由度，等於組數減1。','df2':'Welch依各組變異數及樣本數調整的分母自由度，可以是小數。','Sig.':'假設各組平均數相同，出現目前或更極端Welch統計量的機率。'},
+ pair:{},
+ twoDesc:{},
+ twoAnova:{'F':'該因子或交互作用的均方除以誤差均方，衡量相對於誤差的差異。','Sig.':'假設該主效果或交互作用為零，出現目前或更極端F值的機率。'},
+ marginal:{},
+ clusterCenters:{},
+ membership:{},
+ hierMembership:{},
+ elbow:{}
+});
+function crossTip(mode){
+ return mode==='row'?'這個類別組合占該列總人數的百分比。':mode==='col'?'這個類別組合占該欄總人數的百分比。':mode==='pearson'?'實際次數與期望次數的標準化差距，正值代表比預期多。':'實際觀察人數，以及假設兩變數獨立時預期的人數。';
+}
+function tableHeaderTip(context,h,j,count){
+ if(context.startsWith('cross:'))return j===0?'列與欄分別代表兩個類別變數的分類。':j===count-1?'各列的合計或百分比合計。':crossTip(context.split(':')[1]);
+ if(context==='correlation')return j===0?'這一列是拿來與各欄變數比較的變數。':'此欄與各列變數的相關係數；正負看方向，絕對值看關聯強弱。';
+ if(context==='clusterCenters'&&j>0&&j<count-1)return '這個特徵在各群中的平均值；有標準化時顯示Z分數平均。';
+ if(context==='twoDesc'&&j<2)return '此欄是因子'+(j===0?'A':'B')+'的水準，也就是觀測所屬的類別。';
+ if(context==='marginal')return j===0?'因子A的各個水準。':j===count-1?'此因子A水準跨因子B各水準的平均結果。':'此因子B水準與各因子A水準組合的平均結果。';
+ if(context==='pair'&&String(h).startsWith('同時信賴區間'))return '考慮所有配對後的平均差信賴區間，反映差異估計的不確定性。';
+ return tableTipContexts[context]?.[h]||indicatorTips[h]||'此欄是這張結果表中的'+String(h)+'。';
+}
+const sourceRowTips={
+ regAnova:{'迴歸':'模型能解釋的結果變異。','殘差':'實際結果與模型預測之間剩下的變異。','總計':'結果相對於整體平均的全部變異。'},
+ oneAnova:{'組間':'各組平均與總平均之間的變異。','組內':'各組個別觀測與自己組平均之間的變異。','總計':'所有觀測值相對於總平均的變異。'},
+ chiTest:{'Pearson χ²':'比較實際與期望次數，檢查兩類別變數是否獨立。','Fisher精確檢定（雙尾）':'直接根據可能交叉表的機率檢查2×2表的關聯，適合小樣本。'},
+ regCoef:{'（常數）':'當所有自變數為0時，模型預測的結果。'}
+};
+function tableCellTip(context,headers,row,i,j){
+ const h=headers[j],base=tableHeaderTip(context,h,j,headers.length);
+ if(context==='twoAnova'&&j===0)return i===0?'因子A的主效果：跨因子B水準平均後，A各水準是否有差異。':i===1?'因子B的主效果：跨因子A水準平均後，B各水準是否有差異。':i===2?'交互作用：因子A的差異是否會隨因子B的水準改變。':i===3?'各因子組合內個別觀測與其組平均的剩餘變異。':'所有觀測相對於總平均的全部變異。';
+ if(j===0&&sourceRowTips[context]?.[row[0]])return sourceRowTips[context][row[0]];
+ if(context==='correlation'&&j>0){if(row[j]==='—')return '這一對變數沒有可估計的相關係數，或包含偏相關的控制變數。';if(i===j-1)return '變數與自身的相關係數為1，不進行顯著性檢定。';return '兩變數的相關係數；正負表示方向，絕對值表示強弱，星號代表達目前顯著水準。';}
+ if(context.startsWith('cross:')&&j===0)return row[0]==='合計'?'各欄合計，用來看整體分布。':'這一列所代表的類別。';
+ if(context==='marginal'&&i===undefined)return base;
+ if(context==='marginal'&&row[0]==='因子B平均')return j===0?'跨所有因子A水準後，各因子B水準的平均結果。':j===headers.length-1?'全部觀測值的總平均。':'該因子B水準跨因子A各水準的平均結果。';
+ if(row[j]==='—'&&j>0)return '這個位置不適用，或目前資料無法估計此指標。';
+ return base;
+}
+function tipAttrs(text,focus=false){
+ return ' data-indicator-tip="'+escapeHTML(text)+'"'+(focus?' tabindex="0"':'');
+}
+function htmlTable(context,headers,rows){
+ return '<div class="output-table-wrap"><table class="output-table"><thead><tr>'+headers.map((h,j)=>'<th scope="col"'+tipAttrs(tableHeaderTip(context,h,j,headers.length),true)+'>'+escapeHTML(h)+'</th>').join('')+'</tr></thead><tbody>'+rows.map((row,i)=>'<tr>'+row.map((v,j)=>'<td'+tipAttrs(tableCellTip(context,headers,row,i,j),j===0&&context!=='regResidual'&&context!=='membership'&&context!=='hierMembership')+'>'+(v??'—')+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+}
+
+
+const metricTips=Object.freeze({
+ '整體F':'比較模型解釋的變異與剩餘誤差，檢查整體迴歸模型。',
+ '整體p':'假設所有迴歸斜率都是0，出現目前或更極端F值的機率。',
+ '殘差平均數':'所有預測誤差的平均，含截距模型通常接近0。',
+ '殘差樣本SD':'所有殘差的樣本標準差，表示預測誤差有多分散。',
+ '最大 |標準化殘差|':'全部觀測中最大標準化誤差的絕對值，用來找可能的異常點。',
+ 'Pearson χ²':'實際與期望次數差異的標準化平方加總。',
+ '自由度 df':'交叉表固定列欄合計時可自由變動的格數。',
+ '漸近p':'假設兩類別變數獨立，使用卡方分配近似求得的p值。',
+ 'Cramér’s V':'衡量兩個類別變數的關聯程度，越接近1通常越強。',
+ '最小期望次數':'獨立假設下各格最小的預期人數，用來檢查卡方近似條件。',
+ 'E<5的格數':'期望次數小於5的格數，比例太高時卡方近似可能不可靠。',
+ 'E<1的格數':'期望次數小於1的格數，出現時需留意近似條件。',
+ '總次數':'所有交叉表格子的觀察次數加總。',
+ '第一組係數':'所選第一對變數的相關程度，正負表示方向，絕對值表示強弱。',
+ '雙尾p':'假設母體相關係數為0，出現目前或更極端正負相關的機率。',
+ '有效N':'兩變數分析時實際使用的完整資料筆數。',
+ '分析方法':'目前用來衡量相關的統計方法。',
+ '群數 K':'事先指定要分成幾個群組。',
+ '群內平方和':'個案到自己群中心的平方距離總和，越小表示群內越集中。',
+ '完整個案':'所有分析欄位皆有有效數值的個案數。',
+ '各群人數':'每個分群中包含的個案數，依群組編號排列。',
+ '切成K群':'依指定群數切割階層樹後得到的群組數。',
+ '合併步數':'階層式分群從每人一群開始，到全部合成一群所需的合併次數。',
+ '連結法':'階層式分群用來判斷哪兩群最適合先合併的規則。',
+ '目前選K':'肘部圖目前選取的群數。',
+ '此K的WCSS':'目前群數下的群內平方和，越小表示群內越集中。',
+ '最大比較K':'本次肘部圖計算的最大群數。',
+ '總樣本N':'此次分群使用的完整觀測筆數。',
+ 'F':'組間均方除以組內均方，檢查平均數差異相對於組內波動有多大。',
+ 'η²':'組間平方和占總平方和的比例，表示分組能解釋多少樣本變異。'
+});
+function metric(label,value,help,key=false){const tip=metricTips[label]||indicatorTips[label]||(label.endsWith(' p')?'假設此因子或交互作用沒有母體效果，出現目前或更極端F值的機率。':'這是'+label+'的計算結果。');return `<div class="metric${key?' key':''}"${tipAttrs(tip,true)}><label>${escapeHTML(label)}</label><strong>${escapeHTML(value)}</strong>${help?`<small>${escapeHTML(help)}</small>`:''}</div>`;}
 function sub(title){return `<div class="subhead">${escapeHTML(title)}</div>`;}
 function note(text){return `<div class="alert">${text}</div>`;}
 function failResult(id,message){$(id).innerHTML=`<div class="panel-header"><h2>分析結果</h2></div><div class="result-wrap"><div class="alert error">${escapeHTML(message)}</div></div>`;}
@@ -104,12 +242,12 @@ const covRows=coefficients.map(c=>[escapeHTML(c.name),fmt(c.b),fmt(c.se),fmt(c.b
 const regName=(reg.names[0]||'Y').trim();const formula=`Ŷ = ${nfmt(a)} ${B.map((v,j)=>(v>=0?' + ':' − ')+nfmt(Math.abs(v))+' × '+escapeHTML(reg.names[j+1].trim()||'X'+(j+1))).join('')}`;
 const notes=[];if(skipped)notes.push(`忽略${skipped}列資料不完整的個案（完整個案分析）。`);if(perfect)notes.push('模型幾乎完全擬合，殘差太小；t、F的p值與信賴區間不宜推算。');if(vif.some(v=>v>5))notes.push('VIF有超過5的自變數，請檢查多重共線性。');if(normRes.some(v=>Math.abs(v)>3))notes.push('有標準化殘差絕對值超過3的個案，建議核對原始資料與模型設定。');
 let html=`<div class="panel-header"><h2>分析結果</h2><span class="micro">n＝${n}；自變數k＝${k}</span></div><div class="result-wrap"><div class="result-top"><div><h3>複迴歸 · 最小平方法（OLS）</h3><div class="note">${formula}</div></div><span class="status ${modelP===null?'warn':modelP<alpha()?'yes':'no'}">${pstate(modelP,alpha())}</span></div>${notes.map(note).join('')}<div class="metrics">${metric('R²',fmt(r2),'樣本內解釋比例',true)}${metric('調整後R²',fmt(adj),'考慮變數數量')}${metric('整體F',fmt(F),'迴歸F檢定')}${metric('整體p',pfmt(modelP),'與α比較',true)}${metric('估計標準誤',fmt(see),'√(SSE/殘差df)')}</div>`;
-html+=sub('模型摘要｜Model Summary')+htmlTable(['R','R²','調整後R²','估計標準誤','Durbin–Watson','n'],[[fmt(Math.sqrt(r2)),fmt(r2),fmt(adj),fmt(see),fmt(DW),n]])+`<div class="result-formula"><code>R²＝1−SSE/SST</code>；<code>Adj.R²＝1−(1−R²)(n−1)/(n−k−1)</code>；<code>DW＝Σ(eᵢ−eᵢ₋₁)²/Σeᵢ²</code>。DW依資料列順序計算，無時間順序時不宜單憑它推論。</div>`;
-html+=sub('變異數分析｜ANOVA')+htmlTable(['來源','平方和SS','df','均方MS','F','Sig.'],[['迴歸',fmt(SSR),k,fmt(SSR/k),fmt(F),pfmt(modelP)],['殘差',fmt(SSE),df,fmt(mse),'—','—'],['總計',fmt(SST),n-1,'—','—','—']])+`<div class="result-formula"><code>SST＝SSR＋SSE</code>；<code>MS＝SS/df</code>；<code>F＝(SSR/k)/(SSE/(n−k−1))</code>。整體顯著不代表每一個X都顯著。</div>`;
-html+=sub('迴歸係數｜Coefficients')+htmlTable(['變數','B','標準誤','Beta','t','Sig.','95%下限','95%上限','Tolerance','VIF'],covRows)+`<div class="result-formula"><code>t＝B/SE(B)</code>；<code>Beta＝B×SD(X)/SD(Y)</code>；<code>VIF＝1/(1−Rⱼ²)</code>；<code>95% CI＝B±t臨界值×SE(B)</code>。信賴區間以95%計算。</div>`;
+html+=sub('模型摘要｜Model Summary')+htmlTable('regSummary',['R','R²','調整後R²','估計標準誤','Durbin–Watson','n'],[[fmt(Math.sqrt(r2)),fmt(r2),fmt(adj),fmt(see),fmt(DW),n]])+`<div class="result-formula"><code>R²＝1−SSE/SST</code>；<code>Adj.R²＝1−(1−R²)(n−1)/(n−k−1)</code>；<code>DW＝Σ(eᵢ−eᵢ₋₁)²/Σeᵢ²</code>。DW依資料列順序計算，無時間順序時不宜單憑它推論。</div>`;
+html+=sub('變異數分析｜ANOVA')+htmlTable('regAnova',['來源','平方和SS','df','均方MS','F','Sig.'],[['迴歸',fmt(SSR),k,fmt(SSR/k),fmt(F),pfmt(modelP)],['殘差',fmt(SSE),df,fmt(mse),'—','—'],['總計',fmt(SST),n-1,'—','—','—']])+`<div class="result-formula"><code>SST＝SSR＋SSE</code>；<code>MS＝SS/df</code>；<code>F＝(SSR/k)/(SSE/(n−k−1))</code>。整體顯著不代表每一個X都顯著。</div>`;
+html+=sub('迴歸係數｜Coefficients')+htmlTable('regCoef',['變數','B','標準誤','Beta','t','Sig.','95%下限','95%上限','Tolerance','VIF'],covRows)+`<div class="result-formula"><code>t＝B/SE(B)</code>；<code>Beta＝B×SD(X)/SD(Y)</code>；<code>VIF＝1/(1−Rⱼ²)</code>；<code>95% CI＝B±t臨界值×SE(B)</code>。信賴區間以95%計算。</div>`;
 const absMax=Math.max(...normRes.map(x=>Math.abs(x))),stResStd=Math.sqrt(res.reduce((s,e)=>s+e*e,0)/(n-1));html+=sub('殘差診斷｜Residual Diagnostics')+`<div class="metrics">${metric('殘差平均數',fmt(res.reduce((s,v)=>s+v,0)/n),'含截距模型約為0')}${metric('殘差樣本SD',fmt(stResStd),'√(SSE/(n−1))')}${metric('最大 |標準化殘差|',fmt(absMax),'>2留意，>3高警訊')}</div>`;
 html+=`<div class="charts">${chartFrame('殘差直方圖',histSVG(normRes),'看殘差是否大致鐘形')}${chartFrame('常態P-P圖',ppSVG(normRes),'點越貼近對角線越接近常態')}${chartFrame('ZRESID × ZPRED',scatterSVG(pred.map((v,i)=>[(v-my)/(Math.sqrt(SSR/n)||1),normRes[i]]),'標準化預測值 ZPRED'),'注意漏斗形或彎曲圖案')}</div>`;
-html+=sub('個案預測／殘差明細')+htmlTable(['列號','實際Y','預測Ŷ','殘差e','標準化殘差*'],complete.map((v,i)=>[v.row,fmt(Y[i]),fmt(pred[i]),fmt(res[i]),fmt(normRes[i])]))+`<div class="result-formula">*此處標準化殘差採<code>e/√MSE</code>，與某些SPSS殘差標準化選項的分母不同。<code>e＝Y−Ŷ</code>。</div></div>`;
+html+=sub('個案預測／殘差明細')+htmlTable('regResidual',['列號','實際Y','預測Ŷ','殘差e','標準化殘差*'],complete.map((v,i)=>[v.row,fmt(Y[i]),fmt(pred[i]),fmt(res[i]),fmt(normRes[i])]))+`<div class="result-formula">*此處標準化殘差採<code>e/√MSE</code>，與某些SPSS殘差標準化選項的分母不同。<code>e＝Y−Ŷ</code>。</div></div>`;
 $('#reg-result').innerHTML=html;
 }
 function logChoose(n,k){if(k<0||k>n)return -Infinity;return lngamma(n+1)-lngamma(k+1)-lngamma(n-k+1);}
@@ -119,13 +257,13 @@ const [a,b,d,e]=is2?[obs[0][0],obs[0][1],obs[1][0],obs[1][1]]:[],OR=is2&&b*d>0?a
 let notes=[];if(empty)notes.push(`有${empty}格留白，本次視為0次；若不是0，請補齊後重新計算。`);if(belowOne>0||percentSmall>20)notes.push(`期望次數警訊：${small}格E<5（${nfmt(percentSmall,1)}%），${belowOne}格E<1；Pearson χ²的近似p值可能不可靠。${is2?'優先參考下方Fisher精確檢定。':'考慮合理合併類別或使用適合的精確／蒙地卡羅方法。'}`);else if(small)notes.push(`共有${small}格期望次數小於5，請留意教材採用的期望次數判讀標準。`);
 const rownames=chi.rownames.map((v,i)=>v.trim()||'列'+(i+1)),colnames=chi.colnames.map((v,i)=>v.trim()||'欄'+(i+1)),tableHeaders=['列 × 欄',...colnames,'合計'],tableRows=obs.map((row,i)=>[escapeHTML(rownames[i]),...row.map((o,j)=>`<span class="chi-cell"><strong>${o.toLocaleString('en-US')}</strong><small>期望 ${fmt(expected[i][j])}</small></span>`),R[i].toLocaleString('en-US')]);tableRows.push(['合計',...C.map(v=>v.toLocaleString('en-US')),N.toLocaleString('en-US')]);
 let h=`<div class="panel-header"><h2>分析結果</h2><span class="micro">${r}列×${c}欄 · N＝${N.toLocaleString('en-US')}</span></div><div class="result-wrap"><div class="result-top"><div><h3>Pearson卡方獨立性檢定</h3><div class="note">H₀：列變數與欄變數互相獨立；H₁：兩者有關聯。檢定顯著不代表因果。</div></div><span class="status ${p<alpha()?'yes':'no'}">${pstate(p,alpha())}</span></div>${notes.map(note).join('')}<div class="metrics">${metric('Pearson χ²',fmt(chi2),'Σ(O−E)²/E',true)}${metric('自由度 df',String(df),'(r−1)(c−1)')}${metric('漸近p',pfmt(p),'與α比較',true)}${metric('Cramér’s V',fmt(V),'0至1，關聯強度')}${metric('最小期望次數',fmt(minE),'E<5須留意')}</div>`;
-h+=sub('交叉表｜Crosstabulation')+`<div class="chi-output-toolbar"><label class="micro" for="chi-mode">各格顯示</label><select id="chi-mode" class="small-select"><option value="expected">觀察次數＋期望次數</option><option value="row">列百分比</option><option value="col">欄百分比</option><option value="pearson">Pearson殘差</option></select></div><div id="chi-output-table">${htmlTable(tableHeaders,tableRows)}</div><div class="result-formula"><code>期望E＝列合計×欄合計/N</code>；<code>列%＝O/列合計×100%</code>；<code>欄%＝O/欄合計×100%</code>。</div>`;
-h+=sub('檢定統計量｜Chi-Square Tests')+htmlTable(['檢定','數值','df','p值'],[['Pearson χ²',fmt(chi2),df,pfmt(p)],...(is2?[['Fisher精確檢定（雙尾）','—','—',fish===null?'計算範圍太大':pfmt(fish)]]:[])])+`<div class="result-formula"><code>χ²＝Σ(O−E)²/E</code>；<code>df＝(r−1)(c−1)</code>。Fisher只計算2×2、固定邊際的雙尾精確p值。</div>`;
+h+=sub('交叉表｜Crosstabulation')+`<div class="chi-output-toolbar"><label class="micro" for="chi-mode">各格顯示</label><select id="chi-mode" class="small-select"><option value="expected">觀察次數＋期望次數</option><option value="row">列百分比</option><option value="col">欄百分比</option><option value="pearson">Pearson殘差</option></select></div><div id="chi-output-table">${htmlTable('cross:expected',tableHeaders,tableRows)}</div><div class="result-formula"><code>期望E＝列合計×欄合計/N</code>；<code>列%＝O/列合計×100%</code>；<code>欄%＝O/欄合計×100%</code>。</div>`;
+h+=sub('檢定統計量｜Chi-Square Tests')+htmlTable('chiTest',['檢定','數值','df','p值'],[['Pearson χ²',fmt(chi2),df,pfmt(p)],...(is2?[['Fisher精確檢定（雙尾）','—','—',fish===null?'計算範圍太大':pfmt(fish)]]:[])])+`<div class="result-formula"><code>χ²＝Σ(O−E)²/E</code>；<code>df＝(r−1)(c−1)</code>。Fisher只計算2×2、固定邊際的雙尾精確p值。</div>`;
 h+=sub('關聯強度與期望次數')+`<div class="metrics">${metric('Cramér’s V',fmt(V),'√[χ²/(N·min(r−1,c−1))]')}${metric('E<5的格數',`${small}/${r*c}`,nfmt(percentSmall,1)+'%')}${metric('E<1的格數',String(belowOne),'需留意')}${metric('總次數',String(N),'所有格相加')}</div>`;
 if(is2)h+=`<div class="inline-notes"><div class="mini-note">勝算比 OR＝${fmt(OR)}（列／欄順序影響方向；若分母為0則不適用）</div>${fish!==null?`<div class="mini-note">Fisher雙尾p＝${pfmt(fish)}</div>`:''}</div>`;
 h+=`<div class="result-formula">每格Pearson殘差<code>(O−E)/√E</code>。若資料具有配對關係，應考慮其他檢定（例如McNemar），而不是把這裡的獨立性卡方直接套用。</div></div>`;
 $('#chi-result').innerHTML=h;
-$('#chi-mode').onchange=ev=>{const mode=ev.target.value,rows=obs.map((row,i)=>[escapeHTML(rownames[i]),...row.map((o,j)=>{const v=mode==='row'?o/R[i]*100:mode==='col'?o/C[j]*100:mode==='pearson'?pearson[i][j]:((o-expected[i][j])**2/expected[i][j]);return mode==='row'||mode==='col'?fmt(v)+'%':fmt(v)}),mode==='row'?'100.000%':mode==='col'?'—':'—']);if(mode==='row')rows.push(['合計',...C.map(v=>fmt(v/N*100)+'%'),'100.000%']);else if(mode==='col')rows.push(['合計',...C.map(()=>'100.000%'),'—']);$('#chi-output-table').innerHTML=htmlTable(tableHeaders,mode==='expected'?tableRows:rows);};
+$('#chi-mode').onchange=ev=>{const mode=ev.target.value,rows=obs.map((row,i)=>[escapeHTML(rownames[i]),...row.map((o,j)=>{const v=mode==='row'?o/R[i]*100:mode==='col'?o/C[j]*100:mode==='pearson'?pearson[i][j]:((o-expected[i][j])**2/expected[i][j]);return mode==='row'||mode==='col'?fmt(v)+'%':fmt(v)}),mode==='row'?'100.000%':mode==='col'?'—':'—']);if(mode==='row')rows.push(['合計',...C.map(v=>fmt(v/N*100)+'%'),'100.000%']);else if(mode==='col')rows.push(['合計',...C.map(()=>'100.000%'),'—']);$('#chi-output-table').innerHTML=htmlTable('cross:'+mode,tableHeaders,mode==='expected'?tableRows:rows);};
 }
 $('#reg-run').addEventListener('click',regressionCalculate);
 $('#chi-run').addEventListener('click',chiCalculate);
@@ -162,7 +300,7 @@ $('#corr-method').addEventListener('change',e=>{corrMethod=e.target.value;$('#co
 function correlationCalculate(){updateCorrControl();const {clean,missing,invalid}=completeNumericData(corrData),n=clean.length,p=corrData.names.length;if(invalid){failResult('#corr-result','資料中有無法轉成數字的內容。');return;}if(n<4){failResult('#corr-result','相關分析至少輸入4筆完整資料。');return;}const vals=Array.from({length:p},(_,j)=>clean.map(d=>d.v[j]));if(vals.some(v=>pearsonR(v,v)===null)){failResult('#corr-result','某個變數所有值相同，無法計算相關；請檢查資料。');return;}const control=+$('#corr-control').value;const entry=(i,j)=>{if(corrMethod==='partial'&&(i===control||j===control))return {r:null,p:null};if(i===j)return {r:1,p:null};const x=vals[i],y=vals[j];if(corrMethod==='kendall')return kendallTau(x,y);if(corrMethod==='spearman'){const r=pearsonR(averageRanks(x),averageRanks(y));return {r,p:corrP(r,n)};}if(corrMethod==='partial'){if(i===control||j===control)return {r:null,p:null};const rxy=pearsonR(x,y),rxz=pearsonR(x,vals[control]),ryz=pearsonR(y,vals[control]),den=Math.sqrt((1-rxz*rxz)*(1-ryz*ryz));const r=den>1e-12?Math.max(-1,Math.min(1,(rxy-rxz*ryz)/den)):null;return {r,p:corrP(r,n,3)};}const r=pearsonR(x,y);return {r,p:corrP(r,n)};};
  const pairIndices=corrMethod==='partial'?Array.from({length:p},(_,i)=>i).filter(i=>i!==control).slice(0,2):[0,1];if(pairIndices.length<2){failResult('#corr-result','偏相關需要至少兩個分析變數與一個控制變數。');return;}const [pi,pj]=pairIndices,pair=entry(pi,pj);let rows=[];for(let i=0;i<p;i++)rows.push([escapeHTML(corrData.names[i]||'X'+(i+1)),...Array.from({length:p},(_,j)=>{const s=entry(i,j);return s.r===null?'—':fmt(s.r)+(s.p!==null&&i!==j&&s.p<alpha()?'*':'')})]);const names=corrData.names.map((v,i)=>v||'X'+(i+1));const methodName={pearson:'Pearson線性相關',spearman:'Spearman等級相關',kendall:'Kendall’s tau-b',partial:'偏相關'}[corrMethod];const status=pair.r===null?'無法估計相關':pair.p<alpha()?'達統計顯著':'未達統計顯著';
  let h=`<div class="panel-header"><h2>分析結果</h2><span class="micro">${escapeHTML(methodName)} · 完整個案N=${n}</span></div><div class="result-wrap"><div class="result-top"><div><h3>${escapeHTML(methodName)}</h3><p class="hint">${missing.length?'已略過'+missing.length+'筆含缺值個案。':'所有有效個案皆已納入。'} ${corrMethod==='partial'?'控制變數：'+escapeHTML(names[control]):''}</p></div><span class="status ${pair.p!==null&&pair.p<alpha()?'yes':'no'}">${status}</span></div><div class="metrics">${metric('第一組係數',fmt(pair.r),names[pi]+'／'+names[pj],true)}${metric('雙尾p',pfmt(pair.p),'與α比較')}${metric('有效N',String(n),'完整個案')}${metric('分析方法',corrMethod==='kendall'?'τ-b':corrMethod==='spearman'?'ρ':corrMethod==='partial'?'Partial r':'r','解釋依方法而異')}</div>`;
- h+=sub('相關矩陣｜Correlation Matrix')+htmlTable(['變數',...names],rows)+`<p class="result-formula">*代表p小於目前α=${alpha()}。有效分析變數與自身相關為1；對角線不進行檢定。${corrMethod==='kendall'||corrMethod==='spearman'?'排序相關的p採近似計算，小樣本或同名次多時可能與SPSS設定不同。':''}</p>`;
+ h+=sub('相關矩陣｜Correlation Matrix')+htmlTable('correlation',['變數',...names],rows)+`<p class="result-formula">*代表p小於目前α=${alpha()}。有效分析變數與自身相關為1；對角線不進行檢定。${corrMethod==='kendall'||corrMethod==='spearman'?'排序相關的p採近似計算，小樣本或同名次多時可能與SPSS設定不同。':''}</p>`;
  if(corrMethod==='partial')h+=note('偏相關只顯示未包含控制變數的變數配對；需至少有3個變數，且結果仍不能證明因果。');
  h+=`<div class="cluster-chart"><h4>所選配對散佈圖（原始尺度）</h4>${scatterSVG(clean.map(d=>[d.v[pi],d.v[pj]]),escapeHTML(names[pi]))}</div><div class="result-quick"><strong>白話判讀</strong>：${pair.r===null?'控制後沒有足夠的獨立變異，或係數無法估計。':`${escapeHTML(names[pi])}與${escapeHTML(names[pj])}${pair.r===0?'的係數為0':`呈${pair.r>0?'正':'負'}向關聯（係數${fmt(pair.r)}）`}；${pair.p<alpha()?'在所選α下達顯著':'在所選α下未達顯著'}。這只是關聯，不能推定因果。`}</div><button class="btn primary" id="corr-to-ref">把結果帶到考前速查</button></div>`;
  $('#corr-result').innerHTML=h;$('#corr-to-ref').onclick=()=>carryToReference('corr',`${methodName} · ${names[pi]}／${names[pj]}係數=${fmt(pair.r)}，雙尾p=${pfmt(pair.p)}，N=${n}。`);
@@ -187,17 +325,17 @@ function clusterPanels(state){const {clean,X,n,m,k,sols,tree,method,standardized
  if(viewCluster==='kmeans'){
   inner=`<div class="metrics">${metric('群數 K',String(k),'由你事先指定',true)}${metric('群內平方和',fmt(sol.wcss),'WCSS，越小越集中')}${metric('完整個案',String(n),'有效筆數')}${metric('各群人數',cnt.join(' / '),'按群組編號')}</div>`;
   inner+=`<div class="result-quick"><strong>白話解讀</strong>：這次指定分成${k}群。分完的每群人數依序是${cnt.join('、')}人；WCSS=${fmt(sol.wcss)}。要確認中心輪廓和群組是否具有實際意義，不能把分群結果當成顯著性檢定。</div>`;
-  inner+=clusterScatter(X,assign,centers,names)+sub('最終集群中心｜Final Cluster Centers')+htmlTable(['群組',...names,'個案數'],groupIds.map(g=>['第'+(g+1)+'群',...centers[g].map(fmt),cnt[g]]));
-  inner+=sub('個案分配｜Cluster Membership')+htmlTable(['輸入列號','群組','距離群中心'],clean.map((x,i)=>[x.row,'第'+(assign[i]+1)+'群',fmt(Math.sqrt(d2(X[i],centers[assign[i]])))]));
+  inner+=clusterScatter(X,assign,centers,names)+sub('最終集群中心｜Final Cluster Centers')+htmlTable('clusterCenters',['群組',...names,'個案數'],groupIds.map(g=>['第'+(g+1)+'群',...centers[g].map(fmt),cnt[g]]));
+  inner+=sub('個案分配｜Cluster Membership')+htmlTable('membership',['輸入列號','群組','距離群中心'],clean.map((x,i)=>[x.row,'第'+(assign[i]+1)+'群',fmt(Math.sqrt(d2(X[i],centers[assign[i]])))]));
   inner+=`<p class="cluster-help">這份分配結果採固定亂數種子、多次初始化後取群內平方和較小的解；不保證與SPSS預設初始化相同。K-means的SPSS ANOVA表應作描述性判讀，不能拿Sig.當成正式檢定。</p>`;
  }else if(viewCluster==='hier'){
   const counts=groups.map(a=>a.length);
   inner=`<div class="metrics">${metric('切成K群',String(k),'可改變上方K選項',true)}${metric('合併步數',String(tree.history.length),'n−1次')}${metric('連結法',method==='ward'?'Ward法':'完全連結','用此規則決定先合併誰')}${metric('各群人數',counts.join(' / '),'切樹後的結果')}</div>`;
   inner+=dendrogramSVG(tree,n,k);
-  inner+=sub('切樹後的個案分配')+htmlTable(['輸入列號','階層群組'],clean.map((d,i)=>[d.row,'第'+(ha[i]+1)+'群']));
+  inner+=sub('切樹後的個案分配')+htmlTable('hierMembership',['輸入列號','階層群組'],clean.map((d,i)=>[d.row,'第'+(ha[i]+1)+'群']));
   inner+=clusterScatter(X,ha,centerFromGroup,names);inner+=`<p class="cluster-help">Ward法的縱軸顯示群內平方和增加量，完全連結法顯示兩群最遠點的歐氏距離。SPSS樹狀圖常使用重縮放距離，因此圖上的高度數字不宜直接對照。</p>`;
  }else{
-  inner=`<div class="metrics">${metric('目前選K',String(k),'橘色圓點',true)}${metric('此K的WCSS',fmt(sol.wcss),'群內平方和')}${metric('最大比較K',String(sols.length-1),'受個案數限制')}${metric('總樣本N',String(n),'使用相同資料與尺度')}</div>`+elbowSVG(sols,k)+sub('不同K的WCSS比較')+htmlTable(['群數K','群內平方和 WCSS','與前一個K相比下降'],sols.slice(1).map((s,i)=>[i+1,fmt(s.wcss),i===0?'—':fmt(sols[i].wcss-s.wcss)]));
+  inner=`<div class="metrics">${metric('目前選K',String(k),'橘色圓點',true)}${metric('此K的WCSS',fmt(sol.wcss),'群內平方和')}${metric('最大比較K',String(sols.length-1),'受個案數限制')}${metric('總樣本N',String(n),'使用相同資料與尺度')}</div>`+elbowSVG(sols,k)+sub('不同K的WCSS比較')+htmlTable('elbow',['群數K','群內平方和 WCSS','與前一個K相比下降'],sols.slice(1).map((s,i)=>[i+1,fmt(s.wcss),i===0?'—':fmt(sols[i].wcss-s.wcss)]));
   inner+=`<div class="result-quick"><strong>考前判讀</strong>：若K=2到3下降很多、K=3以後下降幅度變小，可以「考慮」3群；若整條曲線都很平滑，就可能沒有明確肘點。這是一種視覺輔助，沒有固定p值或必然的最佳答案。</div>`;
  }
  return inner;
@@ -253,11 +391,11 @@ function anovaWelch(groups,s){
 function anovaRunOne(groups,names){
  const s=anovaStats(groups),lev=anovaStats(groups.map((g,i)=>g.map(v=>Math.abs(v-s.means[i])))),welch=anovaWelch(groups,s),a=alpha();
  let out='<div class="panel-header"><h2>分析結果</h2></div><div class="result-wrap"><div class="metrics">'+metric('F',fmt(s.F),'傳統單因子ANOVA',true)+metric('p值',pfmt(s.p),pstate(s.p,a),true)+metric('η²',fmt(s.eta),'樣本變異解釋比例')+'</div>';
- out+=sub('01 描述統計｜Descriptives')+htmlTable(['組別','N','平均','SD'],groups.map((g,i)=>[escapeHTML(names[i]),g.length,fmt(s.means[i]),fmt(Math.sqrt(s.variance[i]))]));
- out+=sub('02 變異數同質性｜Levene（以平均數為中心）')+htmlTable(['F','df1','df2','Sig.'],[[fmt(lev.F),lev.dfb,lev.dfw,pfmt(lev.p)]]);
+ out+=sub('01 描述統計｜Descriptives')+htmlTable('desc',['組別','N','平均','SD'],groups.map((g,i)=>[escapeHTML(names[i]),g.length,fmt(s.means[i]),fmt(Math.sqrt(s.variance[i]))]));
+ out+=sub('02 變異數同質性｜Levene（以平均數為中心）')+htmlTable('levene',['F','df1','df2','Sig.'],[[fmt(lev.F),lev.dfb,lev.dfw,pfmt(lev.p)]]);
  out+=note(lev.p===null?'絕對偏差的組內變異為零，無法可靠進行Levene檢定。':lev.p<a?'等變異性出現警訊；參考Welch結果及各組SD。':'未拒絕等變異假設，不代表已證明相等。');
- out+=sub('03 傳統ANOVA表')+htmlTable(['來源','SS','df','MS','F','Sig.'],[['組間',fmt(s.ssb),s.dfb,fmt(s.msb),fmt(s.F),pfmt(s.p)],['組內',fmt(s.ssw),s.dfw,fmt(s.msw),'—','—'],['總計',fmt(s.ssb+s.ssw),s.N-1,'—','—','—']]);
- out+=sub('04 Welch穩健平均數檢定')+(welch?htmlTable(['F','df1','df2','Sig.'],[[fmt(welch.F),s.dfb,fmt(welch.df2),pfmt(welch.p)]]):note('至少一組變異數為零，Welch無法使用。'));
+ out+=sub('03 傳統ANOVA表')+htmlTable('oneAnova',['來源','SS','df','MS','F','Sig.'],[['組間',fmt(s.ssb),s.dfb,fmt(s.msb),fmt(s.F),pfmt(s.p)],['組內',fmt(s.ssw),s.dfw,fmt(s.msw),'—','—'],['總計',fmt(s.ssb+s.ssw),s.N-1,'—','—','—']]);
+ out+=sub('04 Welch穩健平均數檢定')+(welch?htmlTable('welch',['F','df1','df2','Sig.'],[[fmt(welch.F),s.dfb,fmt(welch.df2),pfmt(welch.p)]]):note('至少一組變異數為零，Welch無法使用。'));
  if(s.msw>0){
   const m=s.k*(s.k-1)/2,rows=[];
   for(let i=0;i<s.k;i++)for(let j=i+1;j<s.k;j++){
@@ -265,7 +403,7 @@ function anovaRunOne(groups,names){
    const crit=tCritical(s.dfw,a/m);
    rows.push([escapeHTML(names[i]+' − '+names[j]),fmt(diff),pfmt(p),fmt(diff-crit*se)+' ~ '+fmt(diff+crit*se)]);
   }
-  out+=sub('05 Bonferroni兩兩比較（等變異假設）')+htmlTable(['配對','平均差','調整p','同時信賴區間（'+Math.round((1-a)*100)+'%）'],rows)+note('以共同組內均方計算所有配對，p值乘上配對數並限制為1。變異數不齊時改用SPSS的Games–Howell；本工具不計算Tukey或Games–Howell。');
+  out+=sub('05 Bonferroni兩兩比較（等變異假設）')+htmlTable('pair',['配對','平均差','調整p','同時信賴區間（'+Math.round((1-a)*100)+'%）'],rows)+note('以共同組內均方計算所有配對，p值乘上配對數並限制為1。變異數不齊時改用SPSS的Games–Howell；本工具不計算Tukey或Games–Howell。');
  }else out+=note('組內均方為0，傳統F及配對推論無法可靠計算。');
  out+=note('此單因子模式支援獨立組；請另外依研究設計、各組分布及離群值判斷獨立性與常態性。結果為教學用自行計算，不是SPSS原始輸出。')+'<button class="btn primary" id="anova-to-ref">把結果帶到考前速查</button></div>';
  $('#anova-result').innerHTML=out;
@@ -360,12 +498,12 @@ function anovaRunTwo(rows,names){
  let out='<div class="panel-header"><div><h2>雙因子ANOVA結果</h2><p>平衡獨立組 · N='+s.N+' · 每格'+s.n+'筆</p></div></div><div class="result-wrap"><div class="metrics">'+e.map((v,i)=>metric(labels[i]+' p',pfmt(v.p),pstate(v.p,a),i===2)).join('')+'</div>';
  const interpretation=e[2].p===null?'組內誤差均方為0，無法可靠進行F推論。':e[2].p<a?'交互作用達顯著：先看各因子組合的平均數與圖形；不要只用主效果概括所有水準。':'交互作用未達顯著：目前證據不足以判定兩因子存在交互作用；接著看各主效果，不表示已證明無交互作用。';
  out+='<div class="result-quick"><strong>先看結論</strong><div>'+interpretation+'</div></div>';
- out+=sub('01 各組描述統計｜Descriptives')+htmlTable([names[1],names[2],'N','平均','SD'],s.cells.flatMap((r,i)=>r.map((v,j)=>[escapeHTML(s.A[i]),escapeHTML(s.B[j]),v.length,fmt(s.mean[i][j]),fmt(Math.sqrt(v.reduce((sum,x)=>sum+(x-s.mean[i][j])**2,0)/(v.length-1)))])));
+ out+=sub('01 各組描述統計｜Descriptives')+htmlTable('twoDesc',[names[1],names[2],'N','平均','SD'],s.cells.flatMap((r,i)=>r.map((v,j)=>[escapeHTML(s.A[i]),escapeHTML(s.B[j]),v.length,fmt(s.mean[i][j]),fmt(Math.sqrt(v.reduce((sum,x)=>sum+(x-s.mean[i][j])**2,0)/(v.length-1)))])));
  const gs=s.cells.flat(),lev=anovaStats(gs.map(g=>{const m=statMean(g);return g.map(x=>Math.abs(x-m));}));
- out+=sub('02 Levene變異數同質性（以平均數為中心）')+htmlTable(['F','df1','df2','Sig.'],[[fmt(lev.F),lev.dfb,lev.dfw,pfmt(lev.p)]])+note(lev.p===null?'絕對偏差的組內變異為零，無法可靠進行Levene檢定。':lev.p<a?'等變異假設出現警訊；雙因子傳統F推論應謹慎，必要時另選適當模型。':'未拒絕等變異假設，不代表已證明相等。');
- out+=sub('03 受試者間效應檢定｜Tests of Between-Subjects Effects')+htmlTable(['來源','SS','df','MS','F','Sig.','偏η²'],[...e.map((v,i)=>[escapeHTML(labels[i]),fmt(v.ss),v.df,fmt(v.ms),fmt(v.F),pfmt(v.p),fmt(v.eta)]),['誤差',fmt(s.sse),s.dfe,fmt(s.mse),'—','—','—'],['修正後總計',fmt(s.ssTotal),s.N-1,'—','—','—','—']]);
+ out+=sub('02 Levene變異數同質性（以平均數為中心）')+htmlTable('levene',['F','df1','df2','Sig.'],[[fmt(lev.F),lev.dfb,lev.dfw,pfmt(lev.p)]])+note(lev.p===null?'絕對偏差的組內變異為零，無法可靠進行Levene檢定。':lev.p<a?'等變異假設出現警訊；雙因子傳統F推論應謹慎，必要時另選適當模型。':'未拒絕等變異假設，不代表已證明相等。');
+ out+=sub('03 受試者間效應檢定｜Tests of Between-Subjects Effects')+htmlTable('twoAnova',['來源','SS','df','MS','F','Sig.','偏η²'],[...e.map((v,i)=>[escapeHTML(labels[i]),fmt(v.ss),v.df,fmt(v.ms),fmt(v.F),pfmt(v.p),fmt(v.eta)]),['誤差',fmt(s.sse),s.dfe,fmt(s.mse),'—','—','—'],['修正後總計',fmt(s.ssTotal),s.N-1,'—','—','—','—']]);
  out+=note('主效果與交互作用的F皆使用共同誤差均方作分母；偏η²＝該效果SS÷（該效果SS＋誤差SS）。各效果偏η²不必加總為1。');
- out+=sub('04 邊際平均數與交互作用')+htmlTable([names[1],...s.B,'因子A平均'],[...s.mean.map((r,i)=>[escapeHTML(s.A[i]),...r.map(fmt),fmt(s.ma[i])]),['因子B平均',...s.mb.map(fmt),fmt(s.grand)]])+twoWayPlot(s,names);
+ out+=sub('04 邊際平均數與交互作用')+htmlTable('marginal',[names[1],...s.B,'因子A平均'],[...s.mean.map((r,i)=>[escapeHTML(s.A[i]),...r.map(fmt),fmt(s.ma[i])]),['因子B平均',...s.mb.map(fmt),fmt(s.grand)]])+twoWayPlot(s,names);
  out+=note('邊際平均數是跨另一因子的各水準取平均。若交互作用明顯，應進一步在特定水準內比較（簡單效果），並適當校正多重比較；本站不計算雙因子簡單效果的事後檢定。')+note('此模式只支援平衡、固定因子、各格有獨立重複觀測的完整因子設計；不支援不平衡、重複量測或混合模型。結果非SPSS原始輸出。')+'<button class="btn primary" id="anova-to-ref">把結果帶到教學速查</button></div>';
  $('#anova-result').innerHTML=out;$('#anova-to-ref').onclick=()=>carryToReference('anova',labels.map((v,i)=>v+'：F='+fmt(e[i].F)+'，p='+pfmt(e[i].p)).join('；'));
 }
@@ -381,3 +519,48 @@ function anovaRun(){
 $('#anova-run').onclick=anovaRun;
 $('#alpha').addEventListener('change',()=>{if(dataKind==='anova')anovaDirty('顯著水準已改變，請重新計算。');});
 renderAnovaMode();
+
+
+/* One viewport-level tooltip: no clipping by horizontally scrolling tables. */
+function inputGridTip(target){
+ const table=target.closest('.data-table');if(!table)return null;
+ const cell=target.closest('th,td');if(!cell)return null;
+ const col=cell.cellIndex,header=cell.tagName==='TH',id=table.id;
+ if(id==='chi-grid'){
+  if(header&&col===0)return '列與欄分別是兩個類別變數。';
+  if(header)return '輸入欄變數的類別名稱。';
+  if(col===0)return '輸入列變數的類別名稱。';
+  return '輸入這個類別組合的實際觀察次數，必須是0或正整數。';
+ }
+ if(col===0)return '輸入資料的列號，每一列代表一筆觀測。';
+ if(id==='reg-grid')return col===1?(header?'設定想解釋或預測的應變數名稱。':'輸入這筆觀測的實際結果Y。'):(header?'設定用來解釋結果的自變數名稱。':'輸入這筆觀測的自變數數值。');
+ if(id==='anova-grid')return col===1?(header?'設定想比較平均數的數值結果名稱。':'輸入這筆獨立觀測的數值結果。'):(header?'設定因子'+(col===2?'A':'B')+'的名稱，也就是分組因素。':'輸入這筆觀測所屬的因子'+(col===2?'A':'B')+'類別。');
+ if(id==='corr-grid')return header?'設定要檢查相關程度的變數名稱。':'輸入這筆觀測的變數數值。';
+ if(id==='cluster-grid')return header?'設定用來衡量個案相似程度的特徵名稱。':'輸入這筆觀測的數值特徵。';
+ return null;
+}
+function installIndicatorTips(){
+ const root=$('#page-data');if(!root)return;
+ const tip=document.createElement('div');tip.id='spss-indicator-tooltip';tip.className='indicator-tooltip';tip.setAttribute('role','tooltip');tip.hidden=true;document.body.appendChild(tip);
+ let anchor=null,pinned=false;
+ function candidate(target){if(!(target instanceof Element)||!root.contains(target))return null;const explicit=target.closest('[data-indicator-tip]');if(explicit)return {el:explicit,text:explicit.dataset.indicatorTip};const cell=target.closest('.data-table th,.data-table td');if(cell){const text=inputGridTip(target);if(text)return {el:target.closest('input')||cell,text};}return null;}
+ function position(){
+  if(!anchor||!anchor.isConnected||!anchor.getClientRects().length){hide();return;}
+  const r=anchor.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight,edge=9;
+  const left=Math.max(edge,Math.min(window.innerWidth-w-edge,r.left+(r.width-w)/2));
+  const below=r.bottom+8,top=r.top-h-8>=edge?r.top-h-8:Math.max(edge,Math.min(window.innerHeight-h-edge,below));
+  tip.style.left=left+'px';tip.style.top=top+'px';
+ }
+ function hide(){if(anchor){const ids=(anchor.getAttribute('aria-describedby')||'').split(/\s+/).filter(x=>x&&x!==tip.id);if(ids.length)anchor.setAttribute('aria-describedby',ids.join(' '));else anchor.removeAttribute('aria-describedby');}anchor=null;pinned=false;tip.hidden=true;}
+ function show(c,pin=false){if(!c||!c.text)return;if(anchor!==c.el)hide();anchor=c.el;pinned=pin;tip.textContent=c.text;tip.hidden=false;const ids=(anchor.getAttribute('aria-describedby')||'').split(/\s+/).filter(Boolean);if(!ids.includes(tip.id))anchor.setAttribute('aria-describedby',[...ids,tip.id].join(' '));position();}
+ root.addEventListener('pointerover',e=>{if(e.pointerType==='touch'||pinned)return;const c=candidate(e.target);if(c&&c.el!==anchor)show(c);});
+ root.addEventListener('pointerout',e=>{if(pinned||!anchor)return;if(anchor.contains(e.target)&&!anchor.contains(e.relatedTarget)&&!anchor.matches(':focus-within'))hide();});
+ root.addEventListener('focusin',e=>{const c=candidate(e.target);if(c)show(c);else hide();});
+ root.addEventListener('focusout',e=>{if(anchor&&!anchor.contains(e.relatedTarget)&&!pinned)hide();});
+ document.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'){if(pinned)hide();return;}const c=candidate(e.target);if(c){if(anchor===c.el&&pinned)hide();else show(c,true);}else hide();});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')hide();});
+ window.addEventListener('resize',()=>{if(anchor)position();});
+ window.addEventListener('scroll',()=>{if(anchor)position();},true);
+ new MutationObserver(()=>{if(anchor&&(!anchor.isConnected||!anchor.getClientRects().length))hide();}).observe(root,{subtree:true,childList:true,attributes:true,attributeFilter:['class','hidden']});
+}
+installIndicatorTips();

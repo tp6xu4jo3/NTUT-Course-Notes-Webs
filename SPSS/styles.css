@@ -66,3 +66,10 @@
 @media(max-width:650px){.study-lead{font-size:14px}.study-principle{font-size:13px}.study-visual{padding:10px}.study-visual-grid{gap:6px}.study-visual-panel{padding:6px}.study-visual-panel strong{font-size:11px}.study-bars{grid-template-columns:70px minmax(0,1fr)}}
 
 .anova-mode-tabs{display:flex;width:max-content;max-width:100%;margin:0 0 14px}.anova-mode-tabs button{white-space:nowrap}#anova-grid input{min-width:88px}#anova-demo-select{max-width:100%;min-width:0}#anova-editor .panel-header>div:first-child{min-width:0}#anova-editor .study-visual{margin-top:15px}@media(max-width:650px){.anova-mode-tabs{display:grid;grid-template-columns:1fr 1fr;width:100%}.anova-mode-tabs button{padding:9px 5px}#anova-demo-select{flex:1 1 100%}#anova-grid input{min-width:75px}}
+
+/* Fixed tooltip stays above sticky headers and outside table overflow. */
+.output-table th[data-indicator-tip],.output-table td[data-indicator-tip],.metric[data-indicator-tip]{cursor:help}
+.output-table th[data-indicator-tip]{text-decoration:underline dotted;text-underline-offset:3px;text-decoration-color:#a2b5ac}
+.output-table th[data-indicator-tip]:focus-visible,.output-table td[data-indicator-tip]:focus-visible,.metric[data-indicator-tip]:focus-visible{outline:2px solid #2b897c;outline-offset:-2px}
+.indicator-tooltip{position:fixed;z-index:1000;max-width:min(300px,calc(100vw - 18px));width:max-content;padding:9px 12px;background:#24443c;color:#fff;border:1px solid #39594f;border-radius:8px;box-shadow:0 5px 20px rgba(20,40,33,.18);font-size:12px;line-height:1.7;white-space:normal;overflow-wrap:anywhere;pointer-events:none}
+.indicator-tooltip[hidden]{display:none!important}
