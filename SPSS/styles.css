@@ -73,9 +73,16 @@
 
 .anova-format-tabs{display:flex;width:max-content;max-width:100%;margin-bottom:12px}.anova-mode-tabs{flex-wrap:wrap}.anova-mode-tabs button,.anova-format-tabs button{white-space:normal}#anova-column-tools{margin:8px 0}#anova-grid th input+input{margin-top:4px}.anova-labels{margin-top:16px;border-top:1px solid var(--line);padding-top:12px;font-size:12px;color:var(--muted)}.anova-labels p{margin:5px 0}.anova-labels strong{color:var(--ink)}@media(max-width:650px){.anova-mode-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}.anova-format-tabs{display:grid;grid-template-columns:1fr 1fr;width:100%}.anova-format-tabs button{padding:8px 5px}}
 
-/* Shared compact input-grid columns: eight full-width header characters. */
-.data-table{--input-column-width:96px;--index-column-width:40px;min-width:0;width:max-content;table-layout:fixed}
-.data-table th:not(:first-child),.data-table td:not(:first-child),#chi-grid th:first-child,#chi-grid td:first-child{width:var(--input-column-width);min-width:var(--input-column-width);max-width:var(--input-column-width)}
-.data-table th:first-child,.data-table td:first-child{width:var(--index-column-width);min-width:var(--index-column-width);max-width:var(--index-column-width)}
-.data-table thead th{padding:4px 2px;overflow:hidden}.data-table input,.data-table th input,#anova-grid input{width:100%;min-width:0;max-width:100%;box-sizing:border-box;padding-left:2px;padding-right:2px}.data-table th input{font-size:11px}.data-table td input{font-size:12px}
+/* Input tables fill the available width, but data columns never shrink below 96px.
+   sizeInputGrid sets the minimum table width whenever its column count changes. */
+.data-table{width:100%;table-layout:fixed;min-width:0}
+.data-table th:not(:first-child),.data-table td:not(:first-child),#chi-grid th:first-child,#chi-grid td:first-child{width:auto;min-width:0;max-width:none}
+.data-table th:first-child,.data-table td:first-child{width:40px;min-width:40px;max-width:40px}
+.data-table thead th{padding:4px 2px;overflow:hidden}
+.data-table input,.data-table th input,#anova-grid input{width:100%;min-width:0;max-width:100%;box-sizing:border-box;padding-left:2px;padding-right:2px}
+.data-table th input{font-size:11px}.data-table td input{font-size:12px}
 #anova-grid th:first-child{font-size:11px;white-space:normal}
+.anova-factor-field{display:flex;flex-direction:column;align-items:stretch;min-width:0;gap:1px;padding:2px 0}
+.anova-factor-field+.anova-factor-field{border-top:1px solid var(--line)}
+.anova-factor-name{display:block;font-size:10px;font-weight:500;line-height:1.35;white-space:normal;overflow-wrap:anywhere;color:#64726b}
+.anova-factor-field input{margin:0}
