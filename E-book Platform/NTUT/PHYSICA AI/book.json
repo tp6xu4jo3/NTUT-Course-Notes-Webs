@@ -66,14 +66,27 @@
     "pages/53.html",
     "pages/54.html",
     "pages/55.html",
-    "pages/56.html"
+    "pages/56.html",
+    "pages/57.html",
+    "pages/58.html",
+    "pages/59.html",
+    "pages/60.html",
+    "pages/61.html",
+    "pages/62.html",
+    "pages/63.html",
+    "pages/64.html",
+    "pages/65.html",
+    "pages/66.html",
+    "pages/67.html",
+    "pages/68.html",
+    "pages/69.html"
   ],
   "toc": [
     {
       "title": "雜誌封面 & 卷首語與學習地圖",
       "unit": "創刊特輯",
       "color": "#1D4ED8",
-      "lectures": "L1–L12 全景導覽",
+      "lectures": "L1–L15 全景導覽",
       "page": 0
     },
     {
@@ -252,11 +265,53 @@
       "page": 52
     },
     {
+      "title": "從DARPA到操控競賽的演進",
+      "unit": "單元八｜機器人競賽",
+      "color": "#0891B2",
+      "lectures": "Lecture 13",
+      "page": 54
+    },
+    {
+      "title": "WBCD雙臂挑戰與硬體教訓",
+      "unit": "單元八｜機器人競賽",
+      "color": "#0891B2",
+      "lectures": "Lecture 13",
+      "page": 56
+    },
+    {
+      "title": "評估設計：從目標到系統成果",
+      "unit": "單元九｜策略評估",
+      "color": "#059669",
+      "lectures": "Lecture 14",
+      "page": 58
+    },
+    {
+      "title": "泛化分類與規模化評估",
+      "unit": "單元九｜策略評估",
+      "color": "#059669",
+      "lectures": "Lecture 14",
+      "page": 60
+    },
+    {
+      "title": "工程師如何改變世界：研究旅程反思",
+      "unit": "單元十｜研究旅程",
+      "color": "#DB2777",
+      "lectures": "Lecture 15",
+      "page": 62
+    },
+    {
+      "title": "走進真實世界：需求、語言與未來設計",
+      "unit": "單元十｜研究旅程",
+      "color": "#DB2777",
+      "lectures": "Lecture 15",
+      "page": 64
+    },
+    {
       "title": "技術練習與全刊複習",
       "unit": "實作練習",
       "color": "#7C3AED",
-      "lectures": "L1–L12",
-      "page": 54
+      "lectures": "L1–L15",
+      "page": 66
     }
   ],
   "categories": [
