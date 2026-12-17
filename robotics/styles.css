@@ -45,3 +45,36 @@
 .partTags{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}.partTags span{border:1px solid #d5e2da;border-radius:5px;background:#f5f7f1;padding:7px 9px;font-size:11px;font-weight:600}
 @media(max-width:850px){.pathCards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.buildGrid,.buildWarns,.pathCards{grid-template-columns:1fr}.buildIntro{padding:16px}.buildGoal{font-size:13px}.pathCard{min-height:unset}.buildCell{padding:11px 12px}}
+/* build progress, NEW tags, checklists (L12–15 update) */
+.newtag{display:inline-block;margin-left:7px;padding:1px 6px;border-radius:20px;background:var(--peach);color:#3b1f12;font:800 9px ui-monospace,monospace;letter-spacing:.06em;vertical-align:2px}
+.navname{flex:1;min-width:0}
+.navprog{font:700 10px ui-monospace,monospace;color:var(--acid);opacity:.85;flex:none}
+.navitem.current .navprog{color:#12292e}
+.prog{display:inline-block;position:relative;height:5px;width:100%;max-width:140px;background:#e2e9e1;border-radius:9px;overflow:hidden;vertical-align:middle}
+.prog i{position:absolute;inset:0 auto 0 0;background:var(--accent);border-radius:9px;transition:width .25s}
+.prog.big{max-width:none;height:8px}
+.progtxt{font:700 10px ui-monospace,monospace;color:var(--muted);font-style:normal;margin-left:8px}
+.pathCard .pdone{font-size:11px;line-height:1.55;color:#657a78;flex:1}
+.pathCard .pfoot{display:flex;align-items:center;margin-top:6px}
+.overall{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:18px;margin:22px 0 0;padding:16px 20px;border:1px solid var(--line);border-radius:12px;background:#fff}
+.overall small{display:block;font:800 10px ui-monospace,monospace;letter-spacing:.14em;color:#557a74}
+.overall strong{font-size:22px;letter-spacing:-.04em;margin-right:8px}
+.overall span:not(.prog){font-size:11px;color:var(--muted)}
+.resetAll,.resetStage{border:1px solid var(--line);background:#fff;color:var(--muted);border-radius:30px;padding:5px 12px;font-size:11px;cursor:pointer}
+.resetAll:hover,.resetStage:hover{border-color:#b9846d;color:#8d5a43}
+.stageProg{display:flex;align-items:center;gap:6px;margin:10px 0 0}
+.stageProg .resetStage{margin-left:auto}
+.buildSteps h4 small,.applied h4 small{font-weight:500;color:var(--muted);margin-left:6px;font-size:11px}
+ol.checklist{list-style:none;padding-left:0!important;counter-reset:chk}
+ol.checklist li.chk{counter-increment:chk;display:flex;gap:10px;align-items:flex-start;padding-left:0}
+li.chk input{appearance:none;-webkit-appearance:none;flex:none;width:20px;height:20px;margin:2px 0 0;border:1.5px solid #9fb6b0;border-radius:6px;background:#fff;cursor:pointer;display:grid;place-content:center;transition:background .15s,border-color .15s}
+li.chk input::before{content:counter(chk);font:800 10px ui-monospace,monospace;color:#6c8781}
+li.chk input:checked{background:var(--accent);border-color:var(--accent)}
+li.chk input:checked::before{content:'✓';color:#fff;font-size:12px}
+li.chk input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+li.chk label{cursor:pointer;flex:1}
+li.chk input:checked+label{color:#7b908c;text-decoration:line-through;text-decoration-color:#a9bbb6}
+.applied.fresh{border-color:#efc3aa;box-shadow:0 4px 18px #f4ad8522}
+@media(max-width:800px){.overall{grid-template-columns:1fr}.overall .prog.big{width:100%}}
+@media(max-width:530px){.pagetop .kicker{font-size:9.5px;letter-spacing:.1em}.applied{padding:20px 18px}}
+@media(prefers-reduced-motion:reduce){.prog i,li.chk input{transition:none}}
